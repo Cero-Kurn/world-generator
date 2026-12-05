@@ -34,7 +34,7 @@ export function generatePlanet({ systemSeed, index, star, orbitAU, siteContext, 
   const waterPercent = terrestrial
     ? Math.round(clamp(rng.float(0, 100) * (meanK < 210 ? 0.25 : meanK > 340 ? 0.18 : 0.9) *
       (atmosphere.pressure === 0 ? 0.3 : 1), 0, 100)) : 0;
-  const icePercent = terrestrial && meanK < 250 ? Math.round(clamp((250 - meanK) * 0.55, 0, 80)) : 0;
+  const icePercent = terrestrial && meanK < 250 ? Math.min(waterPercent, Math.round(clamp((250 - meanK) * 0.55, 0, 80))) : 0;
   const landPercent = terrestrial ? Math.max(0, 100 - waterPercent) : 0;
 
   const climate = classifyClimate(meanK, waterPercent);

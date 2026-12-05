@@ -1,8 +1,9 @@
 import { deriveRng } from "./random.js";
 import { selectStarType } from "../data/stars.js";
 import { generatePlanet } from "./planet.js";
+import { addWorldProfiles } from "./world-profile.js";
 
-export function generateStarSystem(seed, { siteContexts = {}, automaticSites = true } = {}) {
+export function generateStarSystem(seed, { siteContexts = {}, automaticSites = true, inhabitedProfiles = true } = {}) {
   const rng = deriveRng(seed, "system");
   const star = selectStarType(rng);
   const planetCount = rng.int(3, 9);
@@ -14,7 +15,7 @@ export function generateStarSystem(seed, { siteContexts = {}, automaticSites = t
     planets.push(generatePlanet({ systemSeed: seed, index: i, star, orbitAU: orbit, siteContext: siteContexts[i], automaticSites }));
   }
 
-  return {
+  const system = {
     seed,
     name: generateSystemName(seed, rng),
     star: { type: star.name, spectralClass: star.id, mass: star.mass, radius: star.radius, luminosity: star.luminosity, temperatureK: star.temperature },
@@ -22,6 +23,7 @@ export function generateStarSystem(seed, { siteContexts = {}, automaticSites = t
     planets,
     habitableWorlds: planets.filter(p => p.habitable).map(p => p.index)
   };
+  return inhabitedProfiles ? addWorldProfiles(system) : system;
 }
 
 function generateSystemName(seed, rng) {

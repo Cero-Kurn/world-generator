@@ -2,6 +2,12 @@
 
 A deterministic HTML/CSS/JavaScript generator for fictional star systems and worlds. Serve the repository over HTTP and open `index.html`, or use its ES modules directly.
 
+## Inhabited world profiles
+
+Potentially habitable surface worlds now show the approved three-column profile, assuming established, well-inhabited civilizations. The profile includes physical properties, gravimetry, orbit and rotation, moons/rings/satellites, age, hazards, climate, atmosphere/equipment, biosphere, geosphere, hydrosphere, civilization, economy, starport, installations, affiliation and foreign relations. Trade routes and allies/rivals point to actual generated counterparts. Source Notes remain visible.
+
+Try [the inhabited-world example](https://cero-kurn.github.io/world-generator/?seed=profile-13728), or enter `profile-13728`. Wide screens use three columns; narrow screens stack them. Water includes ice, with land plus total water equal to 100%. Biodiversity and biological hazards remain explicitly unassessed until evidence is available. `generateStarSystem(seed, { inhabitedProfiles: false })` disables this layer. See [profile fields, source cells and generation rules](docs/world-profile.md).
+
 ## Validation
 
 With Node.js 22 or newer, run `npm test`. No dependencies need installing. GitHub Actions runs the same suite on Node.js 22 and 24 for pushes and pull requests.

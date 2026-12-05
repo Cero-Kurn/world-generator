@@ -52,6 +52,30 @@ button:hover { filter: brightness(1.08); }
 .planet-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 12px; }
 .planet { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
 .planet.habitable { border-color: #537b68; }
+.planet.has-profile { grid-column: 1 / -1; scroll-margin-top: 24px; }
+.profile-intro { margin: 12px 0 0; color: var(--muted); font-size: 13px; }
+.profile-columns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin-top: 16px; }
+.profile-column { min-width: 0; padding: 0 18px; border-left: 1px solid var(--border); }
+.profile-column:first-child { padding-left: 0; border-left: 0; }
+.profile-column:last-child { padding-right: 0; }
+.profile-section + .profile-section { margin-top: 24px; }
+.profile-section h4 { margin: 0 0 10px; padding-bottom: 7px; border-bottom: 1px solid var(--border); color: var(--accent); font-size: 13px; text-transform: uppercase; letter-spacing: .04em; }
+.profile-section dl { margin: 0; }
+.profile-field { padding: 6px 0; display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 10px; font-size: 13px; }
+.profile-field dt { color: var(--muted); }
+.profile-field dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.profile-field ul, .profile-hazards ul { margin: 0; padding-left: 16px; }
+.profile-field li + li { margin-top: 5px; }
+.profile-hazards { margin-top: 8px; color: var(--muted); font-size: 12px; }
+.route-goods, .installation-detail { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; }
+.coverage-note { margin: 20px 0 0; padding-top: 12px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12px; }
+a { color: var(--accent); text-underline-offset: 3px; }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+@media (max-width: 950px) {
+  .profile-columns { grid-template-columns: 1fr; gap: 24px; }
+  .profile-column { padding: 0; border: 0; }
+  .profile-column + .profile-column { padding-top: 24px; border-top: 1px solid var(--border); }
+}
 .planet-title { display: flex; justify-content: space-between; gap: 10px; }
 .badge { display: inline-block; padding: 2px 7px; border: 1px solid var(--border); border-radius: 999px; color: var(--muted); font-size: 11px; }
 .badge.good { color: var(--good); border-color: #537b68; }

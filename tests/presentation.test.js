@@ -6,13 +6,28 @@ import { fixtureFor } from "./context-fixtures.js";
 const elements = Object.fromEntries(["#output", "#seedInput", "#generateButton", "#randomButton"].map(id =>
   [id, { value: "Canopus-01", innerHTML: "", handlers: {}, addEventListener(event, handler) { this.handlers[event] = handler; } }]));
 globalThis.document = { querySelector: id => elements[id] };
+globalThis.location = { search: "?seed=profile-13728" };
 const { renderPlanet, renderPlanetSites, renderSite } = await import("../js/generator.js");
 delete globalThis.document;
+delete globalThis.location;
 
-test("the browser entry point renders the default system instead of a generation error", () => {
+test("the browser entry point renders a system instead of a generation error", () => {
   assert.ok(elements["#output"].innerHTML.includes("Planetary System"));
   assert.equal(elements["#output"].innerHTML.includes("Generation error:"), false);
   assert.equal(typeof elements["#generateButton"].handlers.click, "function");
+});
+
+test("the example URL populates profiles and counterpart links target actual planet articles", () => {
+  const html = elements["#output"].innerHTML;
+  assert.equal(elements["#seedInput"].value, "profile-13728");
+  assert.ok(html.includes("Established, well-inhabited world"));
+  assert.equal((html.match(/class="world-profile"/g) ?? []).length, 2);
+  assert.ok(html.includes("Manufactured goods") && html.includes("Agricultural goods"));
+  const targetIds = new Set([...html.matchAll(/id="([^"]+)"/g)].map(m => m[1]));
+  for (const match of html.matchAll(/href="#([^"]+)"/g)) assert.ok(targetIds.has(match[1]), match[1]);
+  const giant = generateStarSystem("profile-2493").planets[2];
+  assert.ok(renderPlanet(giant).includes("Not modeled"));
+  assert.equal(renderPlanet(giant).includes("100%"), false);
 });
 
 test("selected feature notes are visible paragraphs and escape source text", () => {

@@ -1,10 +1,14 @@
 import { generateStarSystem } from "./star-system.js";
 import { randomSeed } from "./random.js";
+import { renderWorldProfile } from "./world-profile-view.js";
+import { surfaceCoverage } from "./world-profile.js";
 
 const output = document.querySelector("#output");
 const seedInput = document.querySelector("#seedInput");
 const generateButton = document.querySelector("#generateButton");
 const randomButton = document.querySelector("#randomButton");
+const requestedSeed = new URLSearchParams(globalThis.location?.search ?? "").get("seed");
+if (requestedSeed?.trim()) seedInput.value = requestedSeed;
 
 function esc(value) {
   return String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#039;");
@@ -93,17 +97,18 @@ export function renderPlanetSites(p) {
 }
 
 export function renderPlanet(p) {
+  const water = surfaceCoverage(p);
   return `
-    <article class="planet ${p.habitable ? "habitable" : ""}">
+    <article id="planet-${p.index}" class="planet ${p.habitable ? "habitable" : ""} ${p.profile ? "has-profile" : ""}">
       <div class="planet-title">
         <div>
           <h3>Planet ${esc(p.name)}</h3>
           <span class="badge">${esc(p.type)}</span>
-          ${p.habitable ? '<span class="badge good">Potentially habitable</span>' : ""}
+          ${p.profile ? '<span class="badge good">Inhabited world</span>' : p.habitable ? '<span class="badge good">Potentially habitable</span>' : ""}
         </div>
         <span class="badge">#${p.index}</span>
       </div>
-      ${planetSection("Physical properties", [
+      ${p.profile ? renderWorldProfile(p.profile) : `${planetSection("Physical properties", [
         ["Mass", p.mass + " M⊕"],
         ["Radius", p.radius + " R⊕"],
         ["Gravity", p.gravity + " g"],
@@ -121,16 +126,16 @@ export function renderPlanet(p) {
         ["Mean temperature", p.meanK + " K"],
         ["Climate", p.climate.name]
       ], `<div class="callout"><strong>Atmospheric composition:</strong> ${p.composition.map(g => `${esc(g.gas)} ${esc(g.percent)}%`).join(" · ")}</div>`)}
-      ${planetSection("Surface & water", [
-        ["Land", p.landPercent + "%"],
-        ["Water", p.waterPercent + "%"],
-        ["Ice", p.icePercent + "%"],
+      ${planetSection("Surface & water", water ? [
+        ["Land", water.landPercent + "%"],
+        ["Water (including ice)", water.totalWaterPercent + "%"],
+        ["Ice (part of water)", water.icePercent + "%"],
         ["Hydrology", p.hydrology],
         ["Hydrologic feature", p.hydrologyFeature],
         ["Geology", p.geology],
         ["Major geological feature", p.geologyFeature],
         ["Biome", p.biome]
-      ])}
+      ] : [["Solid surface", "Not modeled"]])}`}
       ${p.biomeFeatures.length ? `<div class="biome-features"><h4>Contextual features</h4>${p.biomeFeatures.map(f =>
         `<div class="biome-feature"><strong>${esc(f.name)}</strong><p class="feature-notes">${esc(f.notes)}</p></div>`).join("")}</div>` : ""}
       ${p.sites.length ? `<a class="site-link" href="#planet-${p.index}-sites">Explore ${p.sites.length} local sites ↓</a>` : ""}
