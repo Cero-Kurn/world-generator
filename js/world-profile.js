@@ -1,5 +1,5 @@
 import { deriveRng } from "./random.js";
-import { POPULATION_BANDS, PROFILE_TECH_LEVELS, AFFILIATIONS, RESOURCE_LEVELS, COMMODITIES, TRADE_STATES, GOVERNMENTS, STARPORT_CLASSES, INSTALLATION_TYPES } from "../data/world-profile.js";
+import { POPULATION_BANDS, PROFILE_TECH_LEVELS, AFFILIATIONS, RESOURCE_LEVELS, COMMODITIES, TRADE_STATES, GOVERNMENTS, STARPORT_CLASSES, INSTALLATION_TYPES } from "../data/world-profile.js?v=world-profiles-2";
 
 const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
 const round = (n, digits = 1) => Number(n.toFixed(digits));

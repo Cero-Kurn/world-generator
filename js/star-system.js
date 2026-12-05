@@ -1,7 +1,7 @@
 import { deriveRng } from "./random.js";
 import { selectStarType } from "../data/stars.js";
-import { generatePlanet } from "./planet.js";
-import { addWorldProfiles } from "./world-profile.js";
+import { generatePlanet } from "./planet.js?v=world-profiles-2";
+import { addWorldProfiles } from "./world-profile.js?v=world-profiles-2";
 
 export function generateStarSystem(seed, { siteContexts = {}, automaticSites = true, inhabitedProfiles = true } = {}) {
   const rng = deriveRng(seed, "system");

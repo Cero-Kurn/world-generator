@@ -20,6 +20,8 @@ Native-life origin, soils/minerals in Geosphere, tides, currents, settlement sta
 
 Features, equipment and multiple bodies use visible bullet lists. Source feature Notes continue to appear in ordinary paragraphs in the contextual-feature and local-site views. Profiles use three columns on wide screens and one column below 951 CSS pixels.
 
+The entry script, stylesheet and changed module imports share a release query stamp so a returning visitor does not combine a new page with cached pre-profile code. Keep those stamps aligned when changing these release assets.
+
 ## Coverage and physical values
 
 `landPercent + waterPercent = 100` on modeled solid surfaces. Water includes ice. `liquidWaterPercent = waterPercent - icePercent`, with `0 <= icePercent <= waterPercent`. Ice over land is counted as frozen surface water under this display convention. Subsurface water is not additional surface area. Giant planets have no modeled land/water partition.

@@ -1,7 +1,7 @@
-import { generateStarSystem } from "./star-system.js";
+import { generateStarSystem } from "./star-system.js?v=world-profiles-2";
 import { randomSeed } from "./random.js";
-import { renderWorldProfile } from "./world-profile-view.js";
-import { surfaceCoverage } from "./world-profile.js";
+import { renderWorldProfile } from "./world-profile-view.js?v=world-profiles-2";
+import { surfaceCoverage } from "./world-profile.js?v=world-profiles-2";
 
 const output = document.querySelector("#output");
 const seedInput = document.querySelector("#seedInput");

@@ -49,7 +49,7 @@ button:hover { filter: brightness(1.08); }
 .stat { padding: 11px; background: var(--panel-2); border-radius: 8px; }
 .stat .label { display: block; color: var(--muted); font-size: 12px; }
 .stat strong { display: block; margin-top: 2px; font-size: 17px; }
-.planet-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 12px; }
+.planet-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 12px; }
 .planet { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
 .planet.habitable { border-color: #537b68; }
 .planet.has-profile { grid-column: 1 / -1; scroll-margin-top: 24px; }
