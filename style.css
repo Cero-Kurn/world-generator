@@ -26,6 +26,7 @@ body {
 .eyebrow { margin: 0 0 6px; color: var(--accent); font-size: 12px; font-weight: 700; letter-spacing: .14em; }
 h1 { margin: 0 0 6px; font-size: clamp(26px, 4vw, 36px); line-height: 1.1; overflow-wrap: anywhere; }
 h1, h2, h3 { font-family: "Enter Sansman", system-ui, sans-serif; }
+h4 { font-family: "TS Kirt", system-ui, sans-serif; font-size: 1.2rem; line-height: 1.6; }
 h2, h3 { margin-top: 0; }
 h2 { margin-bottom: 14px; font-size: 20px; }
 h3 { margin-bottom: 4px; font-size: 17px; }
@@ -47,6 +48,7 @@ h3 { margin-bottom: 4px; font-size: 17px; }
 .seed-row input { min-width: 0; }
 .seed-row button { white-space: nowrap; }
 input, button, select { min-height: 40px; border-radius: 8px; border: 1px solid var(--border); font: inherit; }
+input, button, select, .save-menu summary { font-family: "Enter Sansman", system-ui, sans-serif; }
 input { width: 100%; padding: 8px 10px; background: #0a0f18; color: var(--text); }
 button { padding: 8px 14px; background: var(--accent); color: #08101d; border-color: transparent; font-weight: 700; cursor: pointer; }
 button.secondary { background: var(--panel-2); color: var(--text); border-color: var(--border); }
@@ -110,7 +112,7 @@ button:focus-visible, summary:focus-visible, select:focus-visible, input:focus-v
 .profile-column:first-child { padding-left: 0; border-left: 0; }
 .profile-column:last-child { padding-right: 0; }
 .profile-section + .profile-section { margin-top: 24px; }
-.profile-section h4 { margin: 0 0 10px; padding-bottom: 7px; border-bottom: 1px solid var(--border); color: var(--accent); font-size: 13px; text-transform: uppercase; letter-spacing: .04em; }
+.profile-section h4 { margin: 0 0 10px; padding-bottom: 7px; border-bottom: 1px solid var(--border); color: var(--accent); text-transform: uppercase; letter-spacing: .04em; }
 .profile-section dl { margin: 0; }
 .profile-field { padding: 6px 0; display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 10px; font-size: 13px; }
 .profile-field dt { color: var(--muted); }
@@ -132,7 +134,7 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .badge { display: inline-block; padding: 2px 7px; border: 1px solid var(--border); border-radius: 999px; color: var(--muted); font-size: 11px; }
 .badge.good { color: var(--good); border-color: #537b68; }
 .planet-section { margin-top: 18px; }
-.planet-section h4 { margin: 0 0 7px; color: var(--accent); font-size: 13px; font-weight: 700; }
+.planet-section h4 { margin: 0 0 7px; color: var(--accent); font-weight: 700; }
 .planet-section .data-list { margin: 0; }
 .planet-section .callout { margin-top: 10px; font-size: 13px; }
 .data-list { margin: 12px 0 0; }
@@ -143,7 +145,7 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .callout { padding: 12px; margin-top: 14px; border-left: 3px solid var(--accent-2); background: rgba(185,167,255,.06); }
 .error { color: #f1a7a7; }
 .biome-features { border-top: 1px solid var(--border); margin-top: 14px; padding-top: 12px; }
-.biome-features h4 { margin: 0 0 8px; color: var(--accent); font-size: 13px; }
+.biome-features h4 { margin: 0 0 8px; color: var(--accent); }
 .biome-feature + .biome-feature { margin-top: 12px; }
 .feature-notes { margin: 4px 0 0; white-space: pre-line; color: var(--muted); font-size: 12px; }
 .planet-sites { margin-top: 24px; scroll-margin-top: 20px; }
@@ -151,7 +153,7 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .planet-sites h3 { margin-bottom: 12px; }
 .site-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; }
 .local-site { min-width: 0; padding: 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--panel-2); overflow-wrap: anywhere; }
-.local-site h4 { margin: 0 0 6px; font-size: 16px; }
+.local-site h4 { margin: 0 0 6px; }
 .site-summary { margin: 12px 0; }
 .local-site .data-list { font-size: 13px; }
 .local-site .data-row span:first-child { flex-shrink: 0; }
