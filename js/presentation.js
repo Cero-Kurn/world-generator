@@ -1,4 +1,4 @@
-import { renderSurfaceWater, renderWorldProfile } from "./world-profile-view.js?v=surface-water-2";
+import { renderAtmosphericComposition, renderSurfaceWater, renderWorldProfile } from "./world-profile-view.js?v=atmosphere-list-1";
 import { surfaceCoverage } from "./world-profile.js?v=world-profiles-2";
 
 export function esc(value) {
@@ -70,7 +70,7 @@ export function renderPlanet(p) {
         ["Pressure", p.atmosphere.pressure + " atm"],
         ["Mean temperature", p.meanK + " K"],
         ["Climate", p.climate.name]
-      ], `<div class="callout"><strong>Atmospheric composition:</strong> ${p.composition.map(g => `${esc(g.gas)} ${esc(g.percent)}%`).join(" · ")}</div>`)}
+      ], `<dl class="atmospheric-composition">${renderAtmosphericComposition(p.composition)}</dl>`)}
       ${planetSection("Surface & water", water ? [
         ["Hydrology", p.hydrology],
         ["Hydrologic feature", p.hydrologyFeature],

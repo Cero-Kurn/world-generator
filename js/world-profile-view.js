@@ -18,6 +18,10 @@ export function renderSurfaceWater({ landPercent, totalWaterPercent, liquidWater
   </dl>`;
 }
 
+export function renderAtmosphericComposition(composition) {
+  return field("Composition", list(composition.map(gas => `${gas.gas}: ${gas.percent}%`)));
+}
+
 export function renderWorldProfile(p) {
   const f = p.physical, water = p.hydrosphere;
   const port = p.starport;
@@ -36,7 +40,7 @@ export function renderWorldProfile(p) {
       </div>
       <div class="profile-column">
         ${section("Climate", [text("Type", p.climate.type), text("Average temperature", `${number(p.climate.averageF)} °F`)])}
-        ${section("Atmosphere", [text("Type", p.atmosphere.type), field("Composition", list(p.atmosphere.composition.map(g => `${g.gas}: ${g.percent}%`))), text("Breathability", p.atmosphere.breathability), text("Pressure", `${number(p.atmosphere.pressureAtm)} atm`), field("Safety equipment", list(p.atmosphere.equipment, "No special equipment indicated"))])}
+        ${section("Atmosphere", [text("Type", p.atmosphere.type), renderAtmosphericComposition(p.atmosphere.composition), text("Breathability", p.atmosphere.breathability), text("Pressure", `${number(p.atmosphere.pressureAtm)} atm`), field("Safety equipment", list(p.atmosphere.equipment, "No special equipment indicated"))])}
         ${section("Biosphere", [field("Dominant biomes", list(p.biosphere.dominantBiomes)), text("Biodiversity", p.biosphere.biodiversity), text("Biological hazards", p.biosphere.biologicalHazards)])}
         ${section("Geosphere", [text("Terrain", p.geosphere.terrain), field("Geological features", list(p.geosphere.features)), text("Tectonic type / activity", p.geosphere.tectonics)])}
         <section class="profile-section"><h4>Hydrosphere</h4>
