@@ -14,6 +14,14 @@ function downloadText(document, content, mimeType, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+function titleCaseProfile(document, panel) {
+  const textNodes = document.createTreeWalker(panel, 4); // NodeFilter.SHOW_TEXT
+  for (let node = textNodes.nextNode(); node; node = textNodes.nextNode()) {
+    node.data = node.data.replace(/(\d\s*(?:km\/s|km|atm|m\/s|kg|g)\b)|(^|[^\p{L}\p{N}'’])\p{Ll}/gu,
+      (match, measurement) => measurement ? match : match.toUpperCase());
+  }
+}
+
 export function createBrowserApp({ document = globalThis.document, window = globalThis, generateSystem = generateStarSystem, download } = {}) {
   const output = document.querySelector("#output");
   const seedControls = document.querySelector("#seedControls");
@@ -41,6 +49,8 @@ export function createBrowserApp({ document = globalThis.document, window = glob
     const navScroll = output.querySelector(".body-list")?.scrollTop ?? 0;
     const focusedControl = seedControls?.contains(document.activeElement) ? document.activeElement : null;
     output.innerHTML = renderBrowser(system, view);
+    const profilePanel = output.querySelector('#detailPanel[aria-labelledby="profileTab"]');
+    if (profilePanel) titleCaseProfile(document, profilePanel);
     if (seedControls) output.querySelector(".seed-actions")?.append(seedControls);
     focusedControl?.focus({ preventScroll: true });
     document.querySelector("#systemTitle").textContent = system.name;
