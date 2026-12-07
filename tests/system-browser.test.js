@@ -137,7 +137,9 @@ test("top-level belts and companion stars remain selectable while orbiting bodie
   const html = renderBrowser(source, { bodyId: "belt-inner" });
   const navigation = html.split('</aside>')[0];
   assert.ok(navigation.includes("Inner Belt") && navigation.includes("Companion A"));
-  assert.equal(navigation.includes("Survey station"), false);
+  assert.ok(navigation.includes("Orbiting bodies: 1 Station"));
+  assert.ok(navigation.includes("Survey station"));
+  assert.equal(navigation.includes("Companion planet"), false);
   assert.ok(html.includes("Survey station") && html.includes("Records are visible."));
   assert.equal(html.includes('id="sitesTab"'), false);
   assert.deepEqual(parseSystemFile(serializeSystem(source, { bodyId: "belt-inner", tab: "sites" })).view, { bodyId: "belt-inner", tab: "profile" });

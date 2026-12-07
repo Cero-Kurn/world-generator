@@ -1,6 +1,6 @@
 import { generateStarSystem } from "./star-system.js?v=world-profiles-2";
 import { randomSeed } from "./random.js";
-import { getSystemBodies, resolveView, viewFromHash, viewHash, renderBrowser, renderStarSummary } from "./system-browser.js?v=system-browser-1";
+import { getSystemBodies, resolveView, viewFromHash, viewHash, renderBrowser, renderStarSummary } from "./system-browser.js?v=inline-orbits-1";
 import { MAX_SYSTEM_FILE_BYTES, REPORT_CSS, serializeSystem, parseSystemFile, renderReportBody, renderSystemReport, savedFileName } from "./system-files.js?v=system-browser-1";
 
 function downloadText(document, content, mimeType, filename) {

@@ -40,12 +40,54 @@ export function viewHash(view) {
 
 export function renderStarSummary(system) {
   const star = system.star;
-  return `<span class="star-label">Star data</span><strong>${esc(star.type)}</strong><span>${esc(star.spectralClass)} · ${esc(star.mass)} M☉ · ${esc(star.radius)} R☉ · ${esc(star.luminosity)} L☉ · ${esc(star.temperatureK)} K</span>`;
+  const planetCount = getSystemBodies(system).filter(body => body.kind === "planet").length;
+  const fields = [
+    ["Primary", star.type],
+    ["Spectral class", star.spectralClass],
+    ["Mass", `${star.mass} M☉`],
+    ["Luminosity", `${star.luminosity} L☉`],
+    ["Temperature", `${star.temperatureK} K`],
+    ["Planets", planetCount]
+  ];
+  return `<span class="star-label">Star data</span><dl class="star-cards">${fields.map(([label, value]) =>
+    `<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join("")}</dl>`;
+}
+
+function renderBodyNavigation(body, index, selected) {
+  const profile = body.data.profile?.orbitingBodies;
+  const supplied = Array.isArray(body.data.orbitingBodies) ? body.data.orbitingBodies : [];
+  const groups = [
+    ["Moon", "moons", profile?.moons ?? []],
+    ["Artificial satellite", "artificial satellites", profile?.artificialSatellites ?? []],
+    ["Ring", "rings", profile?.rings ?? []]
+  ];
+  const counts = new Map();
+  for (const [singular, plural, bodies] of groups) {
+    if (bodies.length) counts.set(plural, `${bodies.length} ${bodies.length === 1 ? singular.toLowerCase() : plural}`);
+  }
+  const suppliedTypes = new Map();
+  for (const child of supplied) {
+    const type = child?.type ?? "Other";
+    const group = suppliedTypes.get(type) ?? { count: 0, habitable: 0 };
+    group.count++;
+    if (child?.habitable === true) group.habitable++;
+    suppliedTypes.set(type, group);
+  }
+  const summary = [...counts.values(), ...Array.from(suppliedTypes, ([type, group]) =>
+    `${group.count} ${type}${group.habitable ? ` (${group.habitable} habitable)` : ""}`)].join(" · ") || "None";
+  const habitability = typeof body.data.habitable === "boolean"
+    ? `<span>${body.kind === "planet" && body.data.habitable && !body.data.profile ? "Potentially habitable" : `Habitable: ${body.data.habitable ? "Yes" : "No"}`}</span>` : "";
+  const children = selected ? [
+    ...groups.filter(([, , bodies]) => bodies.length).map(([label, , bodies]) =>
+      `<li><strong>${label}${bodies.length === 1 ? "" : "s"}</strong>${orbitingList(bodies)}</li>`),
+    ...(supplied.length ? [`<li><strong>Additional orbiting bodies</strong>${orbitingList(supplied)}</li>`] : [])
+  ].join("") : "";
+  return `<button class="body-button${selected ? " active" : ""}" data-body-index="${index}"${selected ? ' aria-current="page"' : ""} aria-controls="bodyDetail"><strong>${esc(body.name)}</strong><span>${esc(body.type)}</span>${habitability}<span>Orbiting bodies: ${esc(summary)}</span></button>${children ? `<ul class="body-orbits">${children}</ul>` : ""}`;
 }
 
 function orbitingList(children, depth = 0) {
   if (!Array.isArray(children) || depth > 12) throw new Error("Invalid orbiting-body list.");
-  return `<ul>${children.map(child => typeof child === "string" ? `<li>${esc(child)}</li>` : `<li><strong>${esc(child.name ?? "Orbiting body")}</strong>${child.type ? ` · ${esc(child.type)}` : ""}${child.notes ? `<p class="feature-notes">${esc(child.notes)}</p>` : ""}${child.orbitingBodies ? orbitingList(child.orbitingBodies, depth + 1) : ""}</li>`).join("")}</ul>`;
+  return `<ul>${children.map(child => typeof child === "string" ? `<li>${esc(child)}</li>` : `<li><strong>${esc(child.name ?? "Orbiting body")}</strong>${child.type ? ` · ${esc(child.type)}` : ""}${typeof child.habitable === "boolean" ? ` · Habitable: ${child.habitable ? "Yes" : "No"}` : ""}${child.notes ? `<p class="feature-notes">${esc(child.notes)}</p>` : ""}${child.orbitingBodies ? orbitingList(child.orbitingBodies, depth + 1) : ""}</li>`).join("")}</ul>`;
 }
 
 export function renderBodyProfile(body) {
@@ -79,7 +121,7 @@ export function renderBrowser(system, requested) {
   return `<aside class="body-navigation" aria-label="System bodies">
     <div class="navigation-title"><h2>System bodies</h2><span>${bodies.length}</span></div>
     <label class="mobile-body-picker">System body<select id="bodySelect">${bodies.map((b, i) => `<option value="${i}"${b.id === view.bodyId ? " selected" : ""}>${esc(b.name)} — ${esc(b.type)}</option>`).join("")}</select></label>
-    <nav class="body-list" aria-label="Choose a system body">${bodies.map((b, i) => `<button class="body-button${b.id === view.bodyId ? " active" : ""}" data-body-index="${i}"${b.id === view.bodyId ? ' aria-current="page"' : ""} aria-controls="bodyDetail"><strong>${esc(b.name)}</strong><span>${esc(b.type)}</span></button>`).join("")}</nav>
+    <nav class="body-list" aria-label="Choose a system body">${bodies.map((b, i) => renderBodyNavigation(b, i, b.id === view.bodyId)).join("")}</nav>
   </aside>
   <section class="body-detail" id="bodyDetail" aria-label="Selected system body">
     <div class="detail-heading"><div><h2 tabindex="-1">${esc(selected?.name ?? "System bodies")}</h2><span class="body-type">${esc(selected?.type ?? "No bodies available")}</span></div>${selected?.data.profile ? '<span class="badge good">Inhabited world</span>' : ""}</div>
