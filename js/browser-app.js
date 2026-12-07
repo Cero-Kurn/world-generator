@@ -14,8 +14,9 @@ function downloadText(document, content, mimeType, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function titleCaseProfile(document, panel) {
-  const textNodes = document.createTreeWalker(panel, 4); // NodeFilter.SHOW_TEXT
+function titleCaseText(region) {
+  if (!region?.ownerDocument) return;
+  const textNodes = region.ownerDocument.createTreeWalker(region, 4); // NodeFilter.SHOW_TEXT
   for (let node = textNodes.nextNode(); node; node = textNodes.nextNode()) {
     node.data = node.data.replace(/(\d\s*(?:km\/s|km|atm|m\/s|kg|g)\b)|(^|[^\p{L}\p{N}'’])\p{Ll}/gu,
       (match, measurement) => measurement ? match : match.toUpperCase());
@@ -50,13 +51,16 @@ export function createBrowserApp({ document = globalThis.document, window = glob
     const focusedControl = seedControls?.contains(document.activeElement) ? document.activeElement : null;
     output.innerHTML = renderBrowser(system, view);
     const profilePanel = output.querySelector('#detailPanel[aria-labelledby="profileTab"]');
-    if (profilePanel) titleCaseProfile(document, profilePanel);
+    titleCaseText(profilePanel);
+    titleCaseText(output.querySelector(".body-navigation"));
     if (seedControls) output.querySelector(".seed-actions")?.append(seedControls);
     focusedControl?.focus({ preventScroll: true });
     document.querySelector("#systemTitle").textContent = system.name;
     const bodies = getSystemBodies(system);
     document.querySelector("#systemMeta").textContent = `${bodies.length} system ${bodies.length === 1 ? "body" : "bodies"} · ${bodies.filter(b => b.data.profile).length} inhabited profiles`;
-    document.querySelector("#starSummary").innerHTML = renderStarSummary(system);
+    const starSummary = document.querySelector("#starSummary");
+    starSummary.innerHTML = renderStarSummary(system);
+    titleCaseText(starSummary);
     const list = output.querySelector(".body-list");
     if (list) list.scrollTop = navScroll;
     if (focusSelector) output.querySelector(focusSelector)?.focus({ preventScroll: true });
