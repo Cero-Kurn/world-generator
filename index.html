@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Procedural World Generator</title>
-  <link rel="stylesheet" href="style.css?v=inline-orbits-1">
+  <link rel="stylesheet" href="style.css?v=seed-actions-1">
 </head>
 <body>
   <div class="app-shell">
@@ -17,21 +17,21 @@
   </header>
   <div class="system-toolbar">
     <div id="starSummary" class="star-summary" aria-label="Primary star"></div>
-    <div class="controls">
+    <p class="hint"><a href="?seed=profile-13728#planet-3">Try an inhabited-world example.</a></p>
+  </div>
+    <div id="seedControls" class="controls">
       <label for="seedInput">Seed</label>
       <div class="seed-row">
         <input id="seedInput" type="text" value="Canopus-01" autocomplete="off">
         <button id="generateButton">Generate</button>
         <button id="randomButton" class="secondary">Random Seed</button>
       </div>
-      <p class="hint"><a href="?seed=profile-13728#planet-3">Try an inhabited-world example.</a></p>
     </div>
-  </div>
   <p id="fileStatus" class="file-status" role="status" aria-live="polite"></p>
   <main id="output" class="workspace"></main>
   <input type="file" id="openSystemFile" accept=".json,application/json" hidden>
   </div>
   <section id="printArea" aria-hidden="true"></section>
-  <script type="module" src="js/generator.js?v=inline-orbits-1"></script>
+  <script type="module" src="js/generator.js?v=seed-actions-1"></script>
 </body>
 </html>

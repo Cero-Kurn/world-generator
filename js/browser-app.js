@@ -1,6 +1,6 @@
 import { generateStarSystem } from "./star-system.js?v=world-profiles-2";
 import { randomSeed } from "./random.js";
-import { getSystemBodies, resolveView, viewFromHash, viewHash, renderBrowser, renderStarSummary } from "./system-browser.js?v=inline-orbits-1";
+import { getSystemBodies, resolveView, viewFromHash, viewHash, renderBrowser, renderStarSummary } from "./system-browser.js?v=seed-actions-1";
 import { MAX_SYSTEM_FILE_BYTES, REPORT_CSS, serializeSystem, parseSystemFile, renderReportBody, renderSystemReport, savedFileName } from "./system-files.js?v=system-browser-1";
 
 function downloadText(document, content, mimeType, filename) {
@@ -16,6 +16,7 @@ function downloadText(document, content, mimeType, filename) {
 
 export function createBrowserApp({ document = globalThis.document, window = globalThis, generateSystem = generateStarSystem, download } = {}) {
   const output = document.querySelector("#output");
+  const seedControls = document.querySelector("#seedControls");
   const seedInput = document.querySelector("#seedInput");
   const fileInput = document.querySelector("#openSystemFile");
   const status = document.querySelector("#fileStatus");
@@ -38,7 +39,10 @@ export function createBrowserApp({ document = globalThis.document, window = glob
 
   function render(focusSelector = null) {
     const navScroll = output.querySelector(".body-list")?.scrollTop ?? 0;
+    const focusedControl = seedControls?.contains(document.activeElement) ? document.activeElement : null;
     output.innerHTML = renderBrowser(system, view);
+    if (seedControls) output.querySelector(".seed-actions")?.append(seedControls);
+    focusedControl?.focus({ preventScroll: true });
     document.querySelector("#systemTitle").textContent = system.name;
     const bodies = getSystemBodies(system);
     document.querySelector("#systemMeta").textContent = `${bodies.length} system ${bodies.length === 1 ? "body" : "bodies"} · ${bodies.filter(b => b.data.profile).length} inhabited profiles`;
