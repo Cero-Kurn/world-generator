@@ -40,7 +40,7 @@ export function renderWorldProfile(p) {
       </div>
       <div class="profile-column">
         ${section("Climate", [text("Type", p.climate.type), text("Average temperature", `${number(p.climate.averageF)} °F`)])}
-        ${section("Atmosphere", [text("Type", p.atmosphere.type), renderAtmosphericComposition(p.atmosphere.composition), text("Breathability", p.atmosphere.breathability), text("Pressure", `${number(p.atmosphere.pressureAtm)} atm`), field("Safety equipment", list(p.atmosphere.equipment, "No special equipment indicated"))])}
+        ${section("Atmosphere", [text("Pressure class", p.atmosphere.type === "Standard Atmosphere" ? "Standard Pressure" : p.atmosphere.type), renderAtmosphericComposition(p.atmosphere.composition), text("Breathability", p.atmosphere.breathability), text("Pressure", `${number(p.atmosphere.pressureAtm)} atm`), field("Safety equipment", list(p.atmosphere.equipment, "No special equipment indicated"))])}
         ${section("Biosphere", [field("Dominant biomes", list(p.biosphere.dominantBiomes)), text("Biodiversity", p.biosphere.biodiversity), text("Biological hazards", p.biosphere.biologicalHazards)])}
         ${section("Geosphere", [text("Terrain", p.geosphere.terrain), field("Geological features", list(p.geosphere.features)), text("Tectonic type / activity", p.geosphere.tectonics)])}
         <section class="profile-section"><h4>Hydrosphere</h4>

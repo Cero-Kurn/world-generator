@@ -1,5 +1,5 @@
-import { esc } from "./presentation.js?v=atmosphere-title-case-1";
-import { getSystemBodies, resolveView, renderBodyComplete, renderStarSummary } from "./system-browser.js?v=atmosphere-title-case-1";
+import { esc } from "./presentation.js?v=breathable-air-1";
+import { getSystemBodies, resolveView, renderBodyComplete, renderStarSummary } from "./system-browser.js?v=breathable-air-1";
 
 export const MAX_SYSTEM_FILE_BYTES = 10 * 1024 * 1024;
 const FORMAT = "world-generator-system";

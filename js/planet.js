@@ -1,6 +1,6 @@
 import { deriveRng } from "./random.js";
 import { PLANET_TYPES } from "../data/planets.js";
-import { classifyAtmosphere, atmosphereComposition } from "../data/atmospheres.js";
+import { classifyAtmosphere, atmosphereComposition } from "../data/atmospheres.js?v=breathable-air-1";
 import { classifyClimate } from "../data/climates.js";
 import { classifyHydrology, HYDRO_FEATURES } from "../data/hydrology.js";
 import { GEOLOGIC_STATES, GEO_FEATURES } from "../data/geology.js";
@@ -28,9 +28,9 @@ export function generatePlanet({ systemSeed, index, star, orbitAU, siteContext, 
     rng.float(-0.2, 0.35), 0, 1
   );
   const atmosphere = classifyAtmosphere(gravity, meanK, volatileInventory);
-  const composition = atmosphereComposition(rng, atmosphere, meanK);
-
   const terrestrial = !["gas-giant", "ice-giant"].includes(type.id);
+  const composition = atmosphereComposition(rng, atmosphere, meanK, { terrestrial });
+
   const waterPercent = terrestrial
     ? Math.round(clamp(rng.float(0, 100) * (meanK < 210 ? 0.25 : meanK > 340 ? 0.18 : 0.9) *
       (atmosphere.pressure === 0 ? 0.3 : 1), 0, 100)) : 0;

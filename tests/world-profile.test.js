@@ -47,7 +47,9 @@ test("standard pressure alone cannot certify unbreathable or unassessed gas mixt
   const dense = assessAtmosphere({ ...p, atmosphere: { name: "Superdense", pressure: 8 } });
   assert.equal(dense.breathable, false);
   assert.ok(dense.equipment.includes("Pressure protection"));
-  assert.equal(generateStarSystem("profile-2493").planets[0].profile.atmosphere.breathable, false);
+  const generated = generateStarSystem("profile-2493").planets[0].profile.atmosphere;
+  assert.equal(generated.breathable, true);
+  assert.equal(generated.equipment.includes("Supplied breathing air"), false);
 });
 
 test("a lone established world keeps population and demand while leaving unmapped counterparts unassigned", () => {

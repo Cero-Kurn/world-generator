@@ -1,6 +1,6 @@
 import { deriveRng } from "./random.js";
 import { selectStarType } from "../data/stars.js";
-import { generatePlanet } from "./planet.js?v=world-profiles-2";
+import { generatePlanet } from "./planet.js?v=breathable-air-1";
 import { addWorldProfiles } from "./world-profile.js?v=world-profiles-2";
 
 export function generateStarSystem(seed, { siteContexts = {}, automaticSites = true, inhabitedProfiles = true } = {}) {

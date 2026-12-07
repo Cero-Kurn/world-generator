@@ -1,4 +1,4 @@
-import { renderAtmosphericComposition, renderSurfaceWater, renderWorldProfile } from "./world-profile-view.js?v=atmosphere-title-case-1";
+import { renderAtmosphericComposition, renderSurfaceWater, renderWorldProfile } from "./world-profile-view.js?v=breathable-air-1";
 import { surfaceCoverage } from "./world-profile.js?v=world-profiles-2";
 
 export function esc(value) {
@@ -66,7 +66,7 @@ export function renderPlanet(p) {
         ["Axial tilt", p.axialTilt + "°"]
       ])}
       ${planetSection("Atmosphere & climate", [
-        ["Atmosphere", p.atmosphere.name],
+        ["Pressure class", p.atmosphere.name === "Standard Atmosphere" ? "Standard Pressure" : p.atmosphere.name],
         ["Pressure", p.atmosphere.pressure + " atm"],
         ["Mean temperature", p.meanK + " K"],
         ["Climate", p.climate.name]
