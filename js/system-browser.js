@@ -1,4 +1,4 @@
-import { esc, row, renderPlanet, renderPlanetSites } from "./presentation.js?v=surface-water-1";
+import { esc, row, renderPlanet, renderPlanetSites } from "./presentation.js?v=surface-water-2";
 
 const labelForKind = kind => ({ "companion-star": "Companion star", star: "Star", "asteroid-belt": "Asteroid belt" }[kind] ?? "System body");
 

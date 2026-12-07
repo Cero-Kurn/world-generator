@@ -1,4 +1,4 @@
-import { renderSurfaceWater, renderWorldProfile } from "./world-profile-view.js?v=surface-water-1";
+import { renderSurfaceWater, renderWorldProfile } from "./world-profile-view.js?v=surface-water-2";
 import { surfaceCoverage } from "./world-profile.js?v=world-profiles-2";
 
 export function esc(value) {

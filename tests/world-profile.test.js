@@ -108,7 +108,7 @@ test("profiles follow the approved headings, omissions, visible lists and escapi
   for (const excluded of ["Native life", "Soils", "Minerals", "Tides", "Currents", "Settlement status", "Settlement pattern", "Faction", "Treaties", "Disputes", "Tendency", "Volcanic activity"]) {
     assert.equal(html.toLowerCase().includes(excluded.toLowerCase()), false, excluded);
   }
-  assert.ok(html.includes("°F") && html.includes("including ice") && html.includes("<ul>"));
+  assert.ok(html.includes("°F") && html.includes("Total water includes liquid and ice") && html.includes("<ul>"));
   assert.equal(html.includes("<details"), false);
   assert.equal(html.includes("title="), false);
   const unsafe = '<img src=x onerror="alert(1)">';
@@ -164,9 +164,9 @@ test("1000 seeded systems retain valid coverage, source population bands, port c
 
 test("surface water distinguishes shares of water from shares of the surface", () => {
   const html = renderSurfaceWater({ landPercent: 70, totalWaterPercent: 30, liquidWaterPercent: 27.9, icePercent: 2.1 });
-  assert.match(html, /Land<\/dt><dd>70% of surface/);
-  assert.match(html, /Water<\/dt><dd>30% of surface/);
-  assert.match(html, /Liquid<\/strong>: 93% of water coverage\s*\(27\.9% of surface\)/);
-  assert.match(html, /Ice<\/strong>: 7% of water coverage\s*\(2\.1% of surface\)/);
-  assert.doesNotMatch(renderSurfaceWater(surfaceCoverage({ waterPercent: 0, icePercent: 0 })), /of water coverage/);
+  assert.match(html, /Land<\/dt><dd>70% of the surface/);
+  assert.match(html, /Water<\/dt><dd>30% of the surface/);
+  assert.match(html, /Liquid<\/strong>: 93%<\/li>/);
+  assert.match(html, /Ice<\/strong>: 7%<\/li>/);
+  assert.doesNotMatch(renderSurfaceWater(surfaceCoverage({ waterPercent: 0, icePercent: 0 })), /<ul>/);
 });

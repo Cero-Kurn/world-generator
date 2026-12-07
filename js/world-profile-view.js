@@ -8,14 +8,13 @@ const worldLinks = (worlds, empty) => worlds.length ? `<ul>${worlds.map(w => `<l
 
 export function renderSurfaceWater({ landPercent, totalWaterPercent, liquidWaterPercent, icePercent }) {
   const part = (label, surfacePercent) =>
-    `<li><strong>${label}</strong>: ${number(surfacePercent / totalWaterPercent * 100)}% of water coverage
-      (${number(surfacePercent)}% of surface)</li>`;
+    `<li><strong>${label}</strong>: ${number(surfacePercent / totalWaterPercent * 100)}%</li>`;
   const breakdown = totalWaterPercent > 0
     ? `<ul>${part("Liquid", liquidWaterPercent)}${part("Ice", icePercent)}</ul>`
     : "";
   return `<dl class="surface-water">
-    ${text("Land", `${number(landPercent)}% of surface`)}
-    ${field("Water", `${number(totalWaterPercent)}% of surface (including ice)${breakdown}`)}
+    ${text("Land", `${number(landPercent)}% of the surface`)}
+    ${field("Water", `${number(totalWaterPercent)}% of the surface${breakdown}`)}
   </dl>`;
 }
 
