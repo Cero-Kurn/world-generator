@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { generateStarSystem } from "../js/star-system.js";
 import { assessAtmosphere, surfaceCoverage, addWorldProfiles } from "../js/world-profile.js";
-import { renderWorldProfile } from "../js/world-profile-view.js";
+import { renderSurfaceWater, renderWorldProfile } from "../js/world-profile-view.js";
 import { POPULATION_BANDS, PROFILE_TECH_LEVELS, COMMODITIES, STARPORT_CLASSES } from "../data/world-profile.js";
 
 const reference = () => generateStarSystem("profile-2493", { inhabitedProfiles: false }).planets[0];
@@ -160,4 +160,13 @@ test("1000 seeded systems retain valid coverage, source population bands, port c
   }
   assert.ok(count > 100);
   t.diagnostic(`Validated ${count} inhabited profiles across 1000 seeded systems.`);
+});
+
+test("surface water distinguishes shares of water from shares of the surface", () => {
+  const html = renderSurfaceWater({ landPercent: 70, totalWaterPercent: 30, liquidWaterPercent: 27.9, icePercent: 2.1 });
+  assert.match(html, /Land<\/dt><dd>70% of surface/);
+  assert.match(html, /Water<\/dt><dd>30% of surface/);
+  assert.match(html, /Liquid<\/strong>: 93% of water coverage\s*\(27\.9% of surface\)/);
+  assert.match(html, /Ice<\/strong>: 7% of water coverage\s*\(2\.1% of surface\)/);
+  assert.doesNotMatch(renderSurfaceWater(surfaceCoverage({ waterPercent: 0, icePercent: 0 })), /of water coverage/);
 });

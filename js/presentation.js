@@ -1,4 +1,4 @@
-import { renderWorldProfile } from "./world-profile-view.js?v=world-profiles-2";
+import { renderSurfaceWater, renderWorldProfile } from "./world-profile-view.js?v=surface-water-1";
 import { surfaceCoverage } from "./world-profile.js?v=world-profiles-2";
 
 export function esc(value) {
@@ -13,8 +13,8 @@ export function row(label, value) {
   return `<div class="data-row"><span>${esc(label)}</span><span>${esc(value)}</span></div>`;
 }
 
-function planetSection(title, entries, detail = "") {
-  return `<section class="planet-section"><h4>${esc(title)}</h4><div class="data-list">${entries.map(([label, value]) => row(label, value)).join("")}</div>${detail}</section>`;
+function planetSection(title, entries, detail = "", intro = "") {
+  return `<section class="planet-section"><h4>${esc(title)}</h4>${intro}<div class="data-list">${entries.map(([label, value]) => row(label, value)).join("")}</div>${detail}</section>`;
 }
 
 export function renderSite(site) {
@@ -72,15 +72,12 @@ export function renderPlanet(p) {
         ["Climate", p.climate.name]
       ], `<div class="callout"><strong>Atmospheric composition:</strong> ${p.composition.map(g => `${esc(g.gas)} ${esc(g.percent)}%`).join(" · ")}</div>`)}
       ${planetSection("Surface & water", water ? [
-        ["Land", water.landPercent + "%"],
-        ["Water (including ice)", water.totalWaterPercent + "%"],
-        ["Ice (part of water)", water.icePercent + "%"],
         ["Hydrology", p.hydrology],
         ["Hydrologic feature", p.hydrologyFeature],
         ["Geology", p.geology],
         ["Major geological feature", p.geologyFeature],
         ["Biome", p.biome]
-      ] : [["Solid surface", "Not modeled"]])}`}
+      ] : [["Solid surface", "Not modeled"]], "", water ? renderSurfaceWater(water) : "")}`}
       ${p.biomeFeatures.length ? `<div class="biome-features"><h4>Contextual features</h4>${p.biomeFeatures.map(f =>
         `<div class="biome-feature"><strong>${esc(f.name)}</strong><p class="feature-notes">${esc(f.notes)}</p></div>`).join("")}</div>` : ""}
       ${p.sites.length ? `<a class="site-link" href="#planet-${p.index}-sites">Explore ${p.sites.length} local sites ↓</a>` : ""}

@@ -6,6 +6,19 @@ const text = (label, value) => field(label, esc(value));
 const section = (heading, fields, detail = "") => `<section class="profile-section"><h4>${esc(heading)}</h4><dl>${fields.join("")}</dl>${detail}</section>`;
 const worldLinks = (worlds, empty) => worlds.length ? `<ul>${worlds.map(w => `<li><a href="#planet-${esc(w.planetIndex)}">${esc(w.name)}</a></li>`).join("")}</ul>` : esc(empty);
 
+export function renderSurfaceWater({ landPercent, totalWaterPercent, liquidWaterPercent, icePercent }) {
+  const part = (label, surfacePercent) =>
+    `<li><strong>${label}</strong>: ${number(surfacePercent / totalWaterPercent * 100)}% of water coverage
+      (${number(surfacePercent)}% of surface)</li>`;
+  const breakdown = totalWaterPercent > 0
+    ? `<ul>${part("Liquid", liquidWaterPercent)}${part("Ice", icePercent)}</ul>`
+    : "";
+  return `<dl class="surface-water">
+    ${text("Land", `${number(landPercent)}% of surface`)}
+    ${field("Water", `${number(totalWaterPercent)}% of surface (including ice)${breakdown}`)}
+  </dl>`;
+}
+
 export function renderWorldProfile(p) {
   const f = p.physical, water = p.hydrosphere;
   const port = p.starport;
@@ -26,8 +39,11 @@ export function renderWorldProfile(p) {
         ${section("Climate", [text("Type", p.climate.type), text("Average temperature", `${number(p.climate.averageF)} °F`)])}
         ${section("Atmosphere", [text("Type", p.atmosphere.type), field("Composition", list(p.atmosphere.composition.map(g => `${g.gas}: ${g.percent}%`))), text("Breathability", p.atmosphere.breathability), text("Pressure", `${number(p.atmosphere.pressureAtm)} atm`), field("Safety equipment", list(p.atmosphere.equipment, "No special equipment indicated"))])}
         ${section("Biosphere", [field("Dominant biomes", list(p.biosphere.dominantBiomes)), text("Biodiversity", p.biosphere.biodiversity), text("Biological hazards", p.biosphere.biologicalHazards)])}
-        ${section("Geosphere", [text("Land coverage", `${water.landPercent}%`), text("Terrain", p.geosphere.terrain), field("Geological features", list(p.geosphere.features)), text("Tectonic type / activity", p.geosphere.tectonics)])}
-        ${section("Hydrosphere", [text("Total water", `${water.totalWaterPercent}% (including ice)`), text("Liquid water", `${water.liquidWaterPercent}% of the planet`), text("Ice", `${water.icePercent}% of the planet`), text("Salinity", water.salinity), field("Major water bodies / features", list(water.features))])}
+        ${section("Geosphere", [text("Terrain", p.geosphere.terrain), field("Geological features", list(p.geosphere.features)), text("Tectonic type / activity", p.geosphere.tectonics)])}
+        <section class="profile-section"><h4>Hydrosphere</h4>
+          ${renderSurfaceWater(water)}
+          <dl>${text("Salinity", water.salinity)}${field("Major water bodies / features", list(water.features))}</dl>
+        </section>
       </div>
       <div class="profile-column">
         ${section("Civilization", [text("Population", number(p.civilization.population)), text("Government", p.civilization.government), text("Tech level", p.civilization.technology)])}
@@ -38,6 +54,6 @@ export function renderWorldProfile(p) {
         ${section("Foreign relations", [field("Allies", worldLinks(p.foreignRelations.allies, "No allies mapped in this system")), field("Rivals", worldLinks(p.foreignRelations.rivals, "No rivals mapped in this system"))])}
       </div>
     </div>
-    <p class="coverage-note">Land + total water = 100%. Ice is included in total water; all surface percentages refer to the whole planet.</p>
+    <p class="coverage-note">Land and total water cover 100% of the surface. Total water includes liquid and ice.</p>
   </div>`;
 }
