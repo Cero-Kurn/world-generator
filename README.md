@@ -2,6 +2,12 @@
 
 A deterministic HTML/CSS/JavaScript generator for fictional star systems and worlds. Serve the repository over HTTP and open `index.html`, or use its ES modules directly.
 
+## Browse, print and save
+
+Select a top-level system body from the list to inspect its Profile or Local sites. Orbiting bodies stay in their parent's details. Selection does not regenerate the system. On smaller screens the list becomes a body selector.
+
+Print includes the selected body's complete profile and local-site Notes. Save offers a restorable system file (`.world.json`) and a standalone readable report (`.html`) for the complete system. Open system restores the exact saved values, Notes and selection. The report opens offline and can also be printed to PDF. See [navigation, saved files and supported body records](docs/system-browser.md).
+
 ## Inhabited world profiles
 
 Potentially habitable surface worlds now show the approved three-column profile, assuming established, well-inhabited civilizations. The profile includes physical properties, gravimetry, orbit and rotation, moons/rings/satellites, age, hazards, climate, atmosphere/equipment, biosphere, geosphere, hydrosphere, civilization, economy, starport, installations, affiliation and foreign relations. Trade routes and allies/rivals point to actual generated counterparts. Source Notes remain visible.

@@ -4,15 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Procedural World Generator</title>
-  <link rel="stylesheet" href="style.css?v=world-profiles-2">
+  <link rel="stylesheet" href="style.css?v=system-browser-1">
 </head>
 <body>
+  <div class="app-shell">
   <header class="site-header">
     <div>
-      <p class="eyebrow">PROCEDURAL WORLD ENGINE · V0.2</p>
-      <h1>Star System Generator</h1>
-      <p class="subtitle">A deterministic reference generator for coherent fictional star systems and worlds.</p>
+      <p class="eyebrow">PROCEDURAL WORLD ENGINE · V0.3</p>
+      <h1 id="systemTitle">Star System Generator</h1>
+      <p id="systemMeta" class="subtitle">Explore your system one body at a time.</p>
     </div>
+  </header>
+  <div class="system-toolbar">
+    <div id="starSummary" class="star-summary" aria-label="Primary star"></div>
     <div class="controls">
       <label for="seedInput">Seed</label>
       <div class="seed-row">
@@ -20,14 +24,14 @@
         <button id="generateButton">Generate</button>
         <button id="randomButton" class="secondary">Random Seed</button>
       </div>
-      <p class="hint">The same seed always produces the same system, world profiles and local sites. <a href="?seed=profile-13728">Try an inhabited-world example.</a></p>
+      <p class="hint"><a href="?seed=profile-13728#planet-3">Try an inhabited-world example.</a></p>
     </div>
-  </header>
-  <main id="output" class="main-grid" aria-live="polite"></main>
-  <footer>
-    <span>V0.2 World profiles</span>
-    <span>Seed → Star → Planets → World profiles → Local sites</span>
-  </footer>
-  <script type="module" src="js/generator.js?v=world-profiles-2"></script>
+  </div>
+  <p id="fileStatus" class="file-status" role="status" aria-live="polite"></p>
+  <main id="output" class="workspace"></main>
+  <input type="file" id="openSystemFile" accept=".json,application/json" hidden>
+  </div>
+  <section id="printArea" aria-hidden="true"></section>
+  <script type="module" src="js/generator.js?v=system-browser-1"></script>
 </body>
 </html>
