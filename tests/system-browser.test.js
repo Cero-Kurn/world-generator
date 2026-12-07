@@ -6,7 +6,7 @@ import { getSystemBodies, resolveView, viewFromHash, viewHash, renderBrowser } f
 import { serializeSystem, parseSystemFile, renderSystemReport, renderReportBody, savedFileName } from "../js/system-files.js";
 
 function harness({ url = "https://example.test/?seed=profile-13728#planet-3", generate = generateStarSystem } = {}) {
-  const elements = Object.fromEntries(["output", "seedInput", "generateButton", "randomButton", "systemTitle", "systemMeta", "starSummary", "openSystemFile", "fileStatus", "printArea"].map(id => [id, {
+  const elements = Object.fromEntries(["output", "seedInput", "generateButton", "randomButton", "habitableButton", "systemTitle", "systemMeta", "starSummary", "openSystemFile", "fileStatus", "printArea"].map(id => [id, {
     id, value: id === "seedInput" ? "Canopus-01" : "", innerHTML: "", textContent: "", files: [], handlers: {},
     classList: { toggle() {} }, addEventListener(event, handler) { this.handlers[event] = handler; }, querySelector() { return null; }, click() { this.clicked = true; }
   }]));
@@ -185,4 +185,20 @@ test("100 complete systems round-trip without losing fields, Notes or the select
     assert.deepEqual(restored.system, source);
     assert.deepEqual(restored.view, view);
   }
+});
+
+test("Find Habitable System skips unsuitable candidates and opens the breathable world's profile", () => {
+  let calls = 0;
+  const h = harness({ generate(seed) {
+    const candidate = generateStarSystem("profile-2493", { inhabitedProfiles: ++calls >= 3 });
+    return { ...candidate, seed };
+  } });
+  h.elements.habitableButton.handlers.click();
+  const { system, view } = h.app.getState();
+  assert.equal(h.calls(), 3);
+  assert.equal(view.bodyId, "planet-1");
+  assert.ok(system.planets[0].profile.atmosphere.breathable);
+  assert.equal(h.elements.seedInput.value, system.seed);
+  assert.equal(h.window.location.searchParams.get("seed"), system.seed);
+  assert.equal(h.window.location.hash, "#planet-1");
 });

@@ -80,20 +80,42 @@ export function createBrowserApp({ document = globalThis.document, window = glob
     syncUrl();
   }
 
+  function showGeneratedSystem(next, nextView, message = "") {
+    renderBrowser(next, nextView);
+    system = next;
+    view = nextView;
+    seedInput.value = next.seed;
+    render();
+    syncUrl();
+    setStatus(message);
+  }
+
   function generate(initial = false) {
     const seed = seedInput.value.trim() || "Canopus-01";
     try {
       const next = generateSystem(seed);
       const nextView = initial ? viewFromHash(next, window.location.hash) : resolveView(next);
-      renderBrowser(next, nextView);
-      system = next;
-      view = nextView;
-      seedInput.value = seed;
-      render();
-      syncUrl();
-      setStatus("");
+      showGeneratedSystem(next, nextView);
     } catch (error) {
       setStatus(`Could not generate the system: ${error.message}`, true);
+    }
+  }
+
+  function findHabitableSystem() {
+    try {
+      for (let attempt = 0; attempt < 256; attempt++) {
+        const candidate = generateSystem(randomSeed());
+        const body = getSystemBodies(candidate).find(({ data }) =>
+          data.habitable && data.profile?.atmosphere?.breathable);
+        if (body) {
+          showGeneratedSystem(candidate, resolveView(candidate, { bodyId: body.id }),
+            `${body.name} has a breathable atmosphere.`);
+          return;
+        }
+      }
+      setStatus("No world with breathable air found. Try Find Habitable System again.", true);
+    } catch (error) {
+      setStatus(`Could not find a habitable system: ${error.message}`, true);
     }
   }
 
@@ -176,6 +198,7 @@ export function createBrowserApp({ document = globalThis.document, window = glob
       if (requestedSeed?.trim()) seedInput.value = requestedSeed;
       document.querySelector("#generateButton").addEventListener("click", () => generate());
       document.querySelector("#randomButton").addEventListener("click", () => { seedInput.value = randomSeed(); generate(); });
+      document.querySelector("#habitableButton").addEventListener("click", findHabitableSystem);
       seedInput.addEventListener("keydown", event => { if (event.key === "Enter") generate(); });
       output.addEventListener("click", onClick);
       output.addEventListener("change", event => { if (event.target.id === "bodySelect") showBody(Number(event.target.value), "#bodySelect"); });

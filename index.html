@@ -6,7 +6,7 @@
   <title>Procedural World Generator</title>
   <link rel="stylesheet" href="https://fonts.cdnfonts.com/css/enter-sansman">
   <link rel="stylesheet" href="https://fonts.cdnfonts.com/css/ts-kirt">
-  <link rel="stylesheet" href="style.css?v=profile-title-case-1">
+  <link rel="stylesheet" href="style.css?v=find-habitable-1">
 </head>
 <body>
   <div class="app-shell">
@@ -27,6 +27,7 @@
         <input id="seedInput" type="text" value="Canopus-01" autocomplete="off">
         <button id="generateButton">Generate</button>
         <button id="randomButton" class="secondary">Random Seed</button>
+        <button id="habitableButton" class="secondary" type="button">Find Habitable System</button>
       </div>
     </div>
   <p id="fileStatus" class="file-status" role="status" aria-live="polite"></p>
@@ -34,6 +35,6 @@
   <input type="file" id="openSystemFile" accept=".json,application/json" hidden>
   </div>
   <section id="printArea" aria-hidden="true"></section>
-  <script type="module" src="js/generator.js?v=breathable-air-1"></script>
+  <script type="module" src="js/generator.js?v=find-habitable-1"></script>
 </body>
 </html>
