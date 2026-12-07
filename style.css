@@ -26,7 +26,7 @@ body {
 .eyebrow { margin: 0 0 6px; color: var(--accent); font-size: 12px; font-weight: 700; letter-spacing: .14em; }
 h1 { margin: 0 0 6px; font-size: clamp(26px, 4vw, 36px); line-height: 1.1; overflow-wrap: anywhere; }
 h1, h2, h3 { font-family: "Enter Sansman", system-ui, sans-serif; }
-h4 { font-family: "TS Kirt", system-ui, sans-serif; font-size: 1.2rem; line-height: 1.6; }
+h4 { font-family: "TS Kirt", system-ui, sans-serif; font-size: 1rem; line-height: 1.3; }
 h2, h3 { margin-top: 0; }
 h2 { margin-bottom: 14px; font-size: 20px; }
 h3 { margin-bottom: 4px; font-size: 17px; }
@@ -37,7 +37,7 @@ h3 { margin-bottom: 4px; font-size: 17px; }
 .star-label { color: var(--muted); font-size: 12px; }
 .star-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 8px; margin: 0; }
 .star-cards div { padding: 8px 10px; border-radius: 8px; background: var(--panel-2); }
-.star-cards dt { color: var(--muted); font-size: 11px; }
+.star-cards dt { color: var(--muted); font-size: 12px; }
 .star-cards dd { margin: 4px 0 0; font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
 .body-orbits { margin: 0 0 12px; padding-left: 24px; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
 .body-orbits ul { margin: 2px 0 6px; padding-left: 14px; }
@@ -74,7 +74,7 @@ button:focus-visible, summary:focus-visible, select:focus-visible, input:focus-v
 .detail-tabs { display: flex; gap: 6px; padding: 0 20px; border-bottom: 1px solid var(--border); }
 .detail-tabs button { background: transparent; color: var(--muted); border: 0; border-bottom: 3px solid transparent; border-radius: 0; padding: 10px 14px; font-size: 13px; }
 .detail-tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
-.detail-scroll { flex: 1; min-height: 0; overflow: auto; padding: 20px; container-type: inline-size; container-name: body-detail; }
+.detail-scroll { font-size: 16px; flex: 1; min-height: 0; overflow: auto; padding: 20px; container-type: inline-size; container-name: body-detail; }
 .detail-scroll .planet { padding: 0; border: 0; background: transparent; }
 .detail-scroll .planet-title, .detail-scroll .body-title { display: none; }
 .detail-scroll .profile-intro { margin-top: 0; }
@@ -114,7 +114,7 @@ button:focus-visible, summary:focus-visible, select:focus-visible, input:focus-v
 .profile-section + .profile-section { margin-top: 24px; }
 .profile-section h4 { margin: 0 0 10px; padding-bottom: 7px; border-bottom: 1px solid var(--border); color: var(--accent); text-transform: uppercase; letter-spacing: .04em; }
 .profile-section dl { margin: 0; }
-.profile-field { padding: 6px 0; display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 10px; font-size: 13px; }
+.profile-field { padding: 6px 0; display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 10px; }
 .profile-field dt { color: var(--muted); }
 .profile-field dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 .profile-field ul, .profile-hazards ul { margin: 0; padding-left: 16px; }
@@ -148,6 +148,7 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .biome-features h4 { margin: 0 0 8px; color: var(--accent); }
 .biome-feature + .biome-feature { margin-top: 12px; }
 .feature-notes { margin: 4px 0 0; white-space: pre-line; color: var(--muted); font-size: 12px; }
+.detail-scroll .feature-notes { font-size: inherit; }
 .planet-sites { margin-top: 24px; scroll-margin-top: 20px; }
 .planet-sites + .planet-sites { border-top: 1px solid var(--border); padding-top: 20px; }
 .planet-sites h3 { margin-bottom: 12px; }
