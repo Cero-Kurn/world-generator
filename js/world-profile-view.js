@@ -19,7 +19,7 @@ export function renderSurfaceWater({ landPercent, totalWaterPercent, liquidWater
 }
 
 export function renderAtmosphericComposition(composition) {
-  return field("Composition", list(composition.map(gas => `${gas.gas}: ${gas.percent}%`)));
+  return field("Composition", list(composition.map(gas => `${gas.gas.replace(/(^|[\s-])\p{Ll}/gu, letter => letter.toUpperCase())}: ${gas.percent}%`)));
 }
 
 export function renderWorldProfile(p) {

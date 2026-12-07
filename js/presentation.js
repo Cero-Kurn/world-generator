@@ -1,4 +1,4 @@
-import { renderAtmosphericComposition, renderSurfaceWater, renderWorldProfile } from "./world-profile-view.js?v=atmosphere-list-1";
+import { renderAtmosphericComposition, renderSurfaceWater, renderWorldProfile } from "./world-profile-view.js?v=atmosphere-title-case-1";
 import { surfaceCoverage } from "./world-profile.js?v=world-profiles-2";
 
 export function esc(value) {
