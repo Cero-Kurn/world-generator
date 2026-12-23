@@ -673,7 +673,7 @@ msg('Species loaded and upgraded.');
 }
 
 
-const imageGenState={token:0,loading:false,url:'',dataUrl:'',prompt:'',target:'base',shape:'square',style:'natural',originalFingerprint:'',imageSeed:0,generatedAt:''};
+const imageGenState={token:0,loading:false,url:'',dataUrl:'',prompt:'',target:'base',shape:'square',style:'natural',originalFingerprint:'',imageSeed:0,generatedAt:'',provider:'',previewDataUrl:'',previewMime:'',controller:null,saved:false};
 const imageStyleDescriptions={
 natural:'naturalistic hard-science creature concept art, realistic zoological anatomy, crisp biological textures, neutral studio background',
 sculpt:'physically detailed 3D alien creature model, believable materials, soft studio lighting, clean background',
@@ -725,7 +725,8 @@ const el=$('#imageGenStatus');if(!el)return;
 el.textContent=message;el.classList.toggle('error',isError)
 }
 function imageGenReset(){
-imageGenState.token++;imageGenState.loading=false;imageGenState.url='';imageGenState.dataUrl='';imageGenState.prompt='';
+if(imageGenState.controller){imageGenState.controller.abort();imageGenState.controller=null}
+imageGenState.token++;imageGenState.loading=false;imageGenState.url='';imageGenState.dataUrl='';imageGenState.previewDataUrl='';imageGenState.previewMime='';imageGenState.saved=false;imageGenState.provider='';imageGenState.prompt='';
 imageGenState.originalFingerprint='';imageGenState.generatedAt='';
 const img=$('#imageGenPicture');if(img){img.onload=null;img.onerror=null;img.removeAttribute('src');img.hidden=true}
 const placeholder=$('#imageGenPlaceholder');if(placeholder)placeholder.hidden=false;
@@ -743,65 +744,117 @@ if(window.crypto?.getRandomValues){
 }
 return Math.floor(Math.random()*4294967295)
 }
-function imageGenBuildURL(prompt,width,height,seed){
+
+function imageGenBuildURL(prompt,width,height,seed,provider='classic'){
 const params=new URLSearchParams({width:String(width),height:String(height),seed:String(seed)});
+if(provider==='account'){
+ params.set('model','black-forest-labs/flux.1-schnell');
+ return 'https://gen.pollinations.ai/image/'+encodeURIComponent(prompt)+'?'+params.toString()
+}
 return 'https://image.pollinations.ai/prompt/'+encodeURIComponent(prompt)+'?'+params.toString()
 }
-function imageGenGenerate(again=false){
-if(imageGenState.loading){imageGenStatus('An image request is already in progress.');return}
+function imageGenProviderChanged(){
+const mode=$('#imageGenProvider').value;
+$('#imageGenKeyField').hidden=mode!=='account';
+const helper=$('#imageGenProviderHelp');
+if(mode==='account'){
+ helper.innerHTML='Uses your own Pollinations key and available account balance/credits. <a href="https://enter.pollinations.ai/keys" target="_blank" rel="noopener noreferrer">Get a key</a>. Key stays only in this page and is never saved.';
+}else{
+ helper.textContent='No key required, but the legacy free service frequently rejects generation with HTTP 402 or may show an “Image Refused” placeholder. This is a provider limitation, not an issue with your species.';
+}
+imageGenReset();
+imageGenStatus(mode==='account'?'Account mode selected. Enter your own key from Pollinations to generate artwork.':'Free Classic mode selected. Anonymous requests are unreliable; if refused, try account mode or copy the prompt into Perchance.');
+}
+async function imageGenProviderError(response,mode){
+let details='';
+try{
+ const body=(await response.text()).slice(0,1200);
+ try{
+  const data=JSON.parse(body);
+  const raw=data.error?.message||data.error?.code||data.message||data.error||data.code;
+  details=typeof raw==='string'?raw:typeof raw==='object'?JSON.stringify(raw):''
+ }catch(e){details=body.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').slice(0,170)}
+}catch(e){}
+details=details.replace(/sk_[A-Za-z0-9_-]+/g,'[key redacted]').slice(0,170);
+const retry=response.headers?.get('retry-after');
+const retryMsg=retry&&/^\d{1,5}$/.test(retry)?' Retry after approximately '+retry+' seconds.':'';
+let prefix='';
+if(response.status===401)prefix='Authentication failed. Your Pollinations key may be invalid or expired. ';
+else if(response.status===402)prefix=mode==='classic'?'Free Classic refused this request (anonymous queue or rate limit). ':'Pollinations denied generation due to available credits, budget, or provider usage limits. ';
+else if(response.status===403)prefix='The provider denied this request. Check API-key permissions and the provider content rules. ';
+else if(response.status===429)prefix='Rate limit reached. ';
+else if(response.status>=500)prefix='The image service is unavailable or returned an internal error. ';
+else prefix='Image provider rejected the request. ';
+return prefix+'HTTP '+response.status+'.'+retryMsg+(details?' Details: '+details:'')+(mode==='classic'?' Choose Account mode for an authenticated request, or copy the prompt into Perchance.':'')
+}
+function imageGenName(mime=imageGenState.previewMime){
+const ending=mime==='image/png'?'png':mime==='image/webp'?'webp':mime==='image/gif'?'gif':'jpg';
+const clean=(state.p.speciesName||'alien').replace(/[^a-z0-9_-]/gi,'-').slice(0,60);
+return clean+'-'+imageGenState.target+'-'+imageGenState.imageSeed+'.'+ending
+}
+async function imageGenGenerate(){
+if(imageGenState.loading){imageGenStatus('An image request is already running.');return}
 let prompt=$('#imageGenPrompt').value.trim();
 if(!prompt){imageGenRebuild();prompt=$('#imageGenPrompt').value.trim()}
-if(prompt.length>1800){imageGenStatus('Image prompt is too long for the free URL service (maximum 1,800 characters). Shorten it before generating.',true);return}
-const shape=$('#imageGenAspect').value;const size={square:[768,768],portrait:[512,768],landscape:[768,512]}[shape]||[768,768];
-const seed=imageGenNewSeed(),url=imageGenBuildURL(prompt,size[0],size[1],seed);
-const token=++imageGenState.token;
-imageGenState.loading=true;imageGenState.prompt=prompt;imageGenState.imageSeed=seed;imageGenState.url=url;imageGenState.dataUrl='';imageGenState.target=imageGenSelectedProfile().target;
-imageGenState.shape=shape;imageGenState.style=$('#imageGenStyle').value;imageGenState.originalFingerprint=imageGenSignature();
-imageGenState.generatedAt=new Date().toISOString();
-const img=$('#imageGenPicture');
-img.hidden=true;img.removeAttribute('src');img.onload=null;img.onerror=null;$('#imageGenPlaceholder').hidden=false;
+if(prompt.length>1800){imageGenStatus('The image prompt exceeds 1,800 characters; shorten it before generating.',true);return}
+const mode=$('#imageGenProvider').value;
+const key=mode==='account'?$('#imageGenKey').value.trim():'';
+if(mode==='account'&&!/^sk_[A-Za-z0-9_-]+$/.test(key)){
+ imageGenStatus('Account mode requires your own Pollinations API key (sk_…). Obtain it at enter.pollinations.ai/keys and paste it into the key field. It is not saved or exported.',true);return
+}
+const shape=$('#imageGenAspect').value,dimensions={square:[768,768],portrait:[512,768],landscape:[768,512]}[shape]||[768,768];
+const seed=imageGenNewSeed(),url=imageGenBuildURL(prompt,dimensions[0],dimensions[1],seed,mode),token=++imageGenState.token;
+const controller=new AbortController();imageGenState.controller=controller;
+imageGenState.loading=true;imageGenState.prompt=prompt;imageGenState.imageSeed=seed;imageGenState.url=url;imageGenState.dataUrl='';imageGenState.previewDataUrl='';imageGenState.previewMime='';imageGenState.saved=false;imageGenState.provider=mode;
+imageGenState.target=imageGenSelectedProfile().target;imageGenState.shape=shape;imageGenState.style=$('#imageGenStyle').value;imageGenState.originalFingerprint=imageGenSignature();imageGenState.generatedAt=new Date().toISOString();
+const img=$('#imageGenPicture');img.hidden=true;img.onload=null;img.onerror=null;img.removeAttribute('src');$('#imageGenPlaceholder').hidden=false;
 $('#imageGenGo').disabled=true;$('#imageGenAgain').disabled=true;$('#imageGenSave').disabled=true;$('#imageGenOpen').disabled=true;
-imageGenStatus('Requesting artwork from the free image provider. It may take a little time. If a rate limit applies, try again later.');
-img.onload=()=>{
+imageGenStatus('Sending a single generation request to Pollinations ('+(mode==='classic'?'Free Classic':'your account')+').');
+const timeout=setTimeout(()=>controller.abort(),90000);
+try{
+ const headers=mode==='account'?{Authorization:'Bearer '+key}:{};
+ const res=await fetch(url,{method:'GET',mode:'cors',headers,signal:controller.signal});
+ if(!res.ok)throw Error(await imageGenProviderError(res,mode));
+ const mime=(res.headers.get('content-type')||'').split(';')[0].toLowerCase();
+ if(!['image/png','image/jpeg','image/webp','image/gif'].includes(mime)){
+  let detail='';try{detail=(await res.text()).slice(0,160).replace(/<[^>]*>/g,' ').replace(/\s+/g,' ')}catch(e){}
+  throw Error('The service did not return an image ('+(mime||'unknown content type')+').'+(detail?' Response: '+detail:'')+' This often indicates a provider refusal.')
+ }
+ const blob=await res.blob();
+ if(!blob.size||blob.size>8*1024*1024)throw Error('The image was empty or exceeded the 8 MB library limit.');
+ const picture=await libraryReadFile(blob);
+ if(!libraryImagePattern.test(picture))throw Error('The image could not be decoded into a supported local image format.');
  if(token!==imageGenState.token)return;
- imageGenState.loading=false;img.hidden=false;$('#imageGenPlaceholder').hidden=true;
- $('#imageGenGo').disabled=false;$('#imageGenAgain').disabled=false;$('#imageGenSave').disabled=false;$('#imageGenOpen').disabled=false;
- imageGenStatus('Image loaded. Seed '+seed+'. Save it to your Species Library, or open it to save a copy. Free images include a provider watermark.')
-};
-img.onerror=()=>{
+ imageGenState.previewDataUrl=picture;imageGenState.previewMime=mime;
+ img.src=picture;img.hidden=false;$('#imageGenPlaceholder').hidden=true;
+ $('#imageGenAgain').disabled=false;$('#imageGenSave').disabled=false;$('#imageGenOpen').disabled=false;
+ imageGenStatus('Image received from Pollinations. Seed: '+seed+'. You can download it or save it to the Species Library. No second generation request is needed.');
+}catch(err){
  if(token!==imageGenState.token)return;
- imageGenState.loading=false;img.hidden=true;$('#imageGenPlaceholder').hidden=false;$('#imageGenGo').disabled=false;$('#imageGenAgain').disabled=false;$('#imageGenSave').disabled=true;$('#imageGenOpen').disabled=false;
- imageGenStatus('The image provider did not return a displayable image. It may be unavailable or enforcing its 45-second rate limit. Try another image later, or use the copied prompt in Perchance and import the resulting image.',true)
-};
-img.src=url
+ img.hidden=true;$('#imageGenPlaceholder').hidden=false;
+ const message=err?.name==='AbortError'?'Generation request timed out or was cancelled.':err?.name==='TypeError'?'Could not reach Pollinations or browser CORS blocked the request. Try again with a valid account key, or copy the prompt into an external generator.':err.message;
+ imageGenStatus(message,true);
+}finally{
+ clearTimeout(timeout);
+ if(token===imageGenState.token){imageGenState.loading=false;imageGenState.controller=null;$('#imageGenGo').disabled=false}
+}
 }
 function imageGenOpenImage(){
-if(!imageGenState.url)return;
-const a=document.createElement('a');a.href=imageGenState.url;a.target='_blank';a.rel='noopener noreferrer';a.click()
+if(!imageGenState.previewDataUrl){imageGenStatus('Generate a valid image before downloading.',true);return}
+const a=document.createElement('a');a.href=imageGenState.previewDataUrl;a.download=imageGenName();a.click()
 }
 async function imageGenSave(){
-if(!imageGenState.url||imageGenState.loading)throw Error('Generate an image first.');
-if(imageGenSignature()!==imageGenState.originalFingerprint||$('#imageGenPrompt').value.trim()!==imageGenState.prompt)throw Error('The species, selected variant, or image prompt has changed since generation. Regenerate before attaching artwork.');
-if(imageGenState.dataUrl)throw Error('This image is already in your library. Generate Another to save a new one.');
-if(!libraryState.ready)throw Error('The local Species Library is unavailable. Open the generated image and save a local copy instead.');
-// Cross-origin reading is needed before storing the image in the local IndexedDB database.
-// The image may still render via <img> even when the provider does not permit reading its bytes.
-let res;
-try{res=await fetch(imageGenState.url,{mode:'cors'})}
-catch(e){throw Error('The provider blocked direct image saving in this browser. Click “Open Image / Save As,” save it to your computer, then use Species Library → Add Reference Images.')}
-if(!res.ok)throw Error('Provider returned HTTP '+res.status+'. If rate-limited, open the displayed image or try again later.');
-const mime=res.headers.get('content-type')?.split(';')[0]?.toLowerCase()||'';
-if(!['image/jpeg','image/png','image/webp','image/gif'].includes(mime))throw Error('Provider returned data instead of an image. Try again later.');
-const blob=await res.blob();if(blob.size>8*1024*1024)throw Error('Image is larger than the 8 MB library limit; open the image and save a smaller copy instead.');
-const dataUrl=await libraryReadFile(blob);
-if(!libraryImagePattern.test(dataUrl))throw Error('Image could not be converted for local library storage.');
+if(!imageGenState.previewDataUrl||imageGenState.loading)throw Error('Generate a valid image first.');
+if(imageGenSignature()!==imageGenState.originalFingerprint||$('#imageGenPrompt').value.trim()!==imageGenState.prompt||$('#imageGenProvider').value!==imageGenState.provider)throw Error('The species, variant, provider, or image prompt changed after generation. Regenerate before saving.');
+if(imageGenState.saved)throw Error('This picture is already saved. Generate Another to add a different image.');
+if(!libraryState.ready)throw Error('The local Species Library is unavailable. Use Download Image to save the image instead.');
 if(!libraryState.activeId||libraryState.lastSaved!==libraryFingerprint())await librarySave(false);
-const item={id:libraryId(),speciesId:libraryState.activeId,targetId:imageGenState.target,
-name:(state.p.speciesName||'alien')+'-'+imageGenState.target+'-'+imageGenState.imageSeed+'.'+(mime==='image/png'?'png':mime==='image/webp'?'webp':mime==='image/gif'?'gif':'jpg'),
-source:'Pollinations Free API Classic',caption:'Generated '+imageGenState.generatedAt+' · seed '+imageGenState.imageSeed,src:dataUrl,official:false,createdAt:new Date().toISOString()};
+const item={id:libraryId(),speciesId:libraryState.activeId,targetId:imageGenState.target,name:imageGenName(),
+source:imageGenState.provider==='account'?'Pollinations (Account API)':'Pollinations Free Classic',caption:'Generated '+imageGenState.generatedAt+' · seed '+imageGenState.imageSeed,src:imageGenState.previewDataUrl,official:false,createdAt:new Date().toISOString()};
 await libraryWrite('images',item);libraryState.images.push(item);
 libraryRenderImages();libraryRenderOfficial();
-imageGenState.dataUrl=dataUrl;$('#imageGenSave').disabled=true;imageGenStatus('Saved this generated image to the local library. You can set it as Official in Species Library.');msg('Generated artwork saved to Species Library.')
+imageGenState.saved=true;$('#imageGenSave').disabled=true;
+imageGenStatus('Saved this image in your local Species Library. Open the library to designate it as an Official reference.');msg('Generated artwork saved to Species Library.')
 }
 const libraryState={db:null,ready:false,items:[],activeId:null,images:[],imageFilter:'all',compare:new Set(),lastSaved:null};
 const libraryImagePattern=/^data:image\/(?:png|jpeg|webp|gif);base64,[a-zA-Z0-9+/=]+$/;
@@ -1133,13 +1186,15 @@ $('#libraryImageTarget').onchange=()=>{libraryState.imageFilter=$('#libraryImage
 $('#libraryAddImages').onclick=()=>$('#libraryImageFiles').click();
 $('#libraryImageFiles').onchange=async()=>{const files=$('#libraryImageFiles').files;try{if(files?.length)await libraryAction(()=>libraryAddFiles(files))}finally{$('#libraryImageFiles').value=''}};
 $('#libraryClearCompare').onclick=()=>{libraryState.compare.clear();libraryRenderImages()};
+$('#imageGenProvider').onchange=imageGenProviderChanged;
+$('#imageGenKey').oninput=()=>{if(imageGenState.previewDataUrl)imageGenReset()};
 $('#imageGenRebuild').onclick=imageGenRebuild;
 $('#imageGenCopy').onclick=()=>copyText($('#imageGenPrompt').value.trim(),'Image-generation prompt copied.');
 $('#imageGenTarget').onchange=imageGenRebuild;
 $('#imageGenStyle').onchange=imageGenRebuild;
-$('#imageGenGo').onclick=()=>imageGenGenerate(false);
-$('#imageGenAgain').onclick=()=>imageGenGenerate(true);
+$('#imageGenGo').onclick=()=>imageGenGenerate();
+$('#imageGenAgain').onclick=()=>imageGenGenerate();
 $('#imageGenSave').onclick=()=>libraryAction(imageGenSave);
 $('#imageGenOpen').onclick=imageGenOpenImage;
-generate();imageGenRebuild();libraryInit();
+generate();imageGenRebuild();imageGenProviderChanged();libraryInit();
 </script></body></html>
