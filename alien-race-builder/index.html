@@ -634,6 +634,308 @@ if(!loaded.reconciled&&parseFloat(loaded.version)<0.6)details.push('Review locom
 $('#loadReport').textContent=details.join(' ');$('#loadReport').hidden=false;
 msg('Species loaded and upgraded.');
 }
+
+const libraryState={db:null,ready:false,items:[],activeId:null,images:[],imageFilter:'all',compare:new Set(),lastSaved:null};
+const libraryImagePattern=/^data:image\/(?:png|jpeg|webp|gif);base64,[a-zA-Z0-9+/=]+$/;
+function libraryId(){return typeof crypto!=='undefined'&&crypto.randomUUID?'lib-'+crypto.randomUUID():'lib-'+Date.now()+'-'+Math.random().toString(36).slice(2)}
+function librarySnapshot(){return {version:'1.0',seed:state.seed,mode:state.mode,locks:{...state.locks},profile:{...state.extras,...state.p},variants:variantSave(),activeVariantId:state.activeVariantId,migrationHistory:[...state.migrationHistory],importedFromVersion:state.importSourceVersion}}
+function libraryFingerprint(){return JSON.stringify(librarySnapshot())}
+function libraryDb(){
+return new Promise((resolve,reject)=>{
+ if(!('indexedDB' in window)){reject(Error('IndexedDB is unavailable in this browser.'));return}
+ const req=indexedDB.open('alien-race-builder-library',1);
+ req.onupgradeneeded=()=>{
+  const db=req.result;
+  if(!db.objectStoreNames.contains('species'))db.createObjectStore('species',{keyPath:'id'});
+  if(!db.objectStoreNames.contains('images')){
+    const s=db.createObjectStore('images',{keyPath:'id'});
+    s.createIndex('bySpecies','speciesId',{unique:false});
+  }
+ };
+ req.onsuccess=()=>resolve(req.result);
+ req.onerror=()=>reject(req.error||Error('Could not open the local species database.'));
+ req.onblocked=()=>reject(Error('Library upgrade is blocked by another open tab. Close the other tab and try again.'));
+})
+}
+function libraryRead(store,key){
+return new Promise((resolve,reject)=>{
+ const tx=libraryState.db.transaction(store,'readonly'),os=tx.objectStore(store);
+ const req=key===undefined?os.getAll():os.get(key);
+ req.onsuccess=()=>resolve(req.result);
+ req.onerror=()=>reject(req.error||Error('Unable to read library data.'));
+})
+}
+function libraryImagesFor(id){
+return new Promise((resolve,reject)=>{
+ const tx=libraryState.db.transaction('images','readonly');
+ const req=tx.objectStore('images').index('bySpecies').getAll(id);
+ req.onsuccess=()=>resolve(req.result||[]);
+ req.onerror=()=>reject(req.error||Error('Unable to load artwork.'));
+})
+}
+function libraryWrite(store,value){
+return new Promise((resolve,reject)=>{
+ const tx=libraryState.db.transaction(store,'readwrite');
+ tx.objectStore(store).put(value);
+ tx.oncomplete=()=>resolve();
+ tx.onerror=()=>reject(tx.error||Error('Unable to save library data.'));
+ tx.onabort=()=>reject(tx.error||Error('Library save cancelled.'));
+})
+}
+function libraryRemove(store,key){
+return new Promise((resolve,reject)=>{
+ const tx=libraryState.db.transaction(store,'readwrite');
+ tx.objectStore(store).delete(key);
+ tx.oncomplete=()=>resolve();
+ tx.onerror=()=>reject(tx.error||Error('Unable to remove library data.'));
+ tx.onabort=()=>reject(tx.error||Error('Library removal cancelled.'));
+})
+}
+function libraryReady(){
+if(!libraryState.ready){msg('Local library is unavailable. You can still save individual species JSON files.');return false}
+return true
+}
+function libraryNotice(message){const el=$('#libraryMeta');if(el)el.textContent=message}
+function libraryDetach(){
+if(!libraryState.ready)return;
+libraryState.activeId=null;libraryState.images=[];libraryState.compare.clear();libraryState.lastSaved=null;
+libraryRender();libraryRenderOfficial()
+}
+async function libraryRefresh(){
+libraryState.items=(await libraryRead('species')).sort((a,b)=>String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')));
+libraryRender()
+}
+function libraryRender(){
+const results=$('#libraryResults');
+if(!results)return;
+results.textContent='';
+const query=$('#librarySearch').value.trim().toLowerCase();
+const matches=libraryState.items.filter(e=>[e.name,e.seed,e.classification,e.mode].some(v=>String(v||'').toLowerCase().includes(query)));
+if(!matches.length){const p=document.createElement('p');p.className='library-empty';p.textContent=libraryState.items.length?'No species match the search.':'No saved species yet. Use Save Current to Library to add one.';results.append(p)}
+for(const item of matches){
+ const btn=document.createElement('button');btn.type='button';btn.className='library-entry'+(item.id===libraryState.activeId?' active':'');
+ const title=document.createElement('strong');title.textContent=item.name||'Unnamed Species';
+ const meta=document.createElement('small');meta.textContent=[item.seed,item.classification,item.updatedAt?new Date(item.updatedAt).toLocaleDateString():''].filter(Boolean).join(' · ');
+ btn.append(title,meta);btn.onclick=()=>libraryOpen(item.id);results.append(btn)
+}
+const current=libraryState.items.find(x=>x.id===libraryState.activeId);
+const dirty=current&&libraryState.lastSaved!==libraryFingerprint();
+libraryNotice(libraryState.ready?libraryState.items.length+' saved species · '+(current?'Selected: '+current.name+(dirty?' — unsaved changes':' — saved'):'Current species not in library'):'Library unavailable: use species JSON files and retry later.');
+$('#libraryDelete').disabled=!current;
+libraryRenderTargets();
+libraryRenderImages()
+}
+function libraryRenderTargets(){
+const view=$('#libraryImageTarget'),attach=$('#libraryAttachTarget');
+const previousView=view.value||libraryState.imageFilter;
+const previousAttach=attach.value||'base';
+for(const node of [view,attach])node.textContent='';
+const specs=[['base','Base Species'],...state.variants.map(v=>[v.id,v.name||'Unnamed Variant'])];
+const makeOption=(value,label,parent)=>{const opt=document.createElement('option');opt.value=value;opt.textContent=label;parent.append(opt)};
+makeOption('all','All Artwork',view);
+for(const [id,label] of specs){makeOption(id,label,view);makeOption(id,label,attach)}
+view.value=specs.some(x=>x[0]===previousView)?previousView:'all';
+attach.value=specs.some(x=>x[0]===previousAttach)?previousAttach:'base';
+libraryState.imageFilter=view.value
+}
+async function librarySave(copy=false){
+if(!libraryReady())return null;
+const id=copy||!libraryState.activeId?libraryId():libraryState.activeId;
+const existing=libraryState.items.find(x=>x.id===id);
+const now=new Date().toISOString(),snapshot=librarySnapshot();
+const entry={id,name:state.p.speciesName||'Unnamed Species',seed:state.seed,mode:state.mode,classification:state.p.classification||'',createdAt:existing?.createdAt||now,updatedAt:now,snapshot};
+await libraryWrite('species',entry);
+libraryState.activeId=id;libraryState.lastSaved=JSON.stringify(snapshot);
+if(copy){libraryState.images=[];libraryState.compare.clear()}
+await libraryRefresh();
+if(copy)libraryRenderOfficial();
+msg(copy?'Saved a separate species copy.':'Species saved in local library.');
+return id
+}
+function libraryCanLeave(){
+if(libraryState.activeId&&libraryState.lastSaved!==libraryFingerprint()){
+ return window.confirm('This species has unsaved edits. Open another species without saving changes?')
+}
+return true
+}
+async function libraryOpen(id){
+if(!libraryReady()||!libraryCanLeave())return;
+const item=await libraryRead('species',id);
+if(!item)return;
+const loaded=upgradeSpeciesObject(item.snapshot);
+state.seed=loaded.seed;state.mode=loaded.mode;state.p=loaded.profile;state.locks=loaded.locks;
+state.rolls={};state.extras=loaded.extras;state.migrationHistory=loaded.migrations;state.importSourceVersion=loaded.version;
+state.variants=loaded.variants;state.activeVariantId=loaded.activeVariantId;state.variantCounter=loaded.variants.length;
+$('#seed').value=loaded.seed;$('#mode').value=loaded.mode;
+libraryState.activeId=id;libraryState.lastSaved=libraryFingerprint();libraryState.images=[];libraryState.compare.clear();
+render();setView('builder');
+libraryState.images=await libraryImagesFor(id);
+libraryRender();libraryRenderOfficial();msg('Species and artwork opened from library.')
+}
+async function libraryDeleteSelected(){
+if(!libraryReady()||!libraryState.activeId)return;
+const id=libraryState.activeId,entry=libraryState.items.find(x=>x.id===id);
+if(!window.confirm('Permanently delete '+(entry?.name||'this species')+' and ALL its local reference images? Export a backup first if needed.'))return;
+const images=await libraryImagesFor(id);
+for(const image of images)await libraryRemove('images',image.id);
+await libraryRemove('species',id);
+libraryState.activeId=null;libraryState.lastSaved=null;libraryState.images=[];libraryState.compare.clear();
+await libraryRefresh();libraryRenderOfficial();msg('Species removed from local library. Current editor remains open.')
+}
+function libraryImageTargetTitle(target){
+if(target==='base')return 'Base Species';
+return state.variants.find(v=>v.id===target)?.name||'Variant (not present in current profile)'
+}
+function libraryBuildImageCard(img){
+const card=document.createElement('article');card.className='library-img-card'+(img.official?' official':'');
+const picture=document.createElement('img');picture.src=img.src;picture.alt=img.caption||img.name||'Species reference image';picture.loading='lazy';
+const title=document.createElement('strong');title.textContent=img.caption||img.name||'Untitled Artwork';
+const meta=document.createElement('small');meta.textContent=[libraryImageTargetTitle(img.targetId),img.source||'Unspecified generator'].join(' · ');
+card.append(picture,title,meta);
+if(img.official){const badge=document.createElement('span');badge.className='official-label';badge.textContent='★ Official reference';card.append(badge)}
+const controls=document.createElement('div');controls.className='buttons';
+const add=(label,handler,disabled=false)=>{const btn=document.createElement('button');btn.type='button';btn.textContent=label;btn.disabled=disabled;btn.onclick=handler;controls.append(btn)};
+add(img.official?'Official': 'Set Official',()=>libraryMakeOfficial(img),img.official);
+add(libraryState.compare.has(img.id)?'Uncompare':'Compare',()=>libraryToggleCompare(img.id));
+add('Edit',()=>libraryEditImage(img));
+add('Remove',()=>libraryDeleteImage(img));
+card.append(controls);return card
+}
+function libraryRenderImages(){
+const gallery=$('#libraryGallery'),compare=$('#libraryCompare');gallery.textContent='';compare.textContent='';
+const selected=libraryState.imageFilter;
+const images=libraryState.images.filter(x=>selected==='all'||x.targetId===selected);
+if(!libraryState.activeId){
+ const p=document.createElement('p');p.className='library-empty';p.textContent='Save the current species to the library before attaching artwork. Your existing Save JSON button is still available.';gallery.append(p);
+}else if(!images.length){
+ const p=document.createElement('p');p.className='library-empty';p.textContent='No artwork for this selection. Add an image produced by your preferred art generator.';gallery.append(p)
+}else for(const img of images)gallery.append(libraryBuildImageCard(img));
+const chosen=libraryState.images.filter(x=>libraryState.compare.has(x.id));
+if(chosen.length){
+ const h=document.createElement('strong');h.textContent='Side-by-Side Comparison ('+chosen.length+'/3)';compare.append(h);
+ const grid=document.createElement('div');grid.className='library-compare-images';
+ for(const img of chosen){
+ const box=document.createElement('div');box.className='library-compare-card';
+ const image=document.createElement('img');image.src=img.src;image.alt=img.caption||'Artwork to compare';
+ const label=document.createElement('p');label.textContent=[img.source,img.caption,libraryImageTargetTitle(img.targetId)].filter(Boolean).join(' · ');
+ box.append(image,label);grid.append(box)
+ }
+ compare.append(grid)
+}
+$('#libraryAddImages').disabled=!libraryState.ready
+}
+function libraryRenderOfficial(){
+const root=$('#profileOfficialArt');if(!root)return;root.textContent='';
+if(!libraryState.activeId){const p=document.createElement('p');p.className='mut';p.textContent='Save this species in the library and designate an official reference image to display it here.';root.append(p);return}
+const official=libraryState.images.filter(x=>x.official);
+if(!official.length){const p=document.createElement('p');p.className='mut';p.textContent='No official reference selected. Choose Set Official on an attached image.';root.append(p);return}
+for(const img of official){
+ const card=document.createElement('div');card.className='profile-art-item';
+ const image=document.createElement('img');image.src=img.src;image.alt=img.caption||img.name||'Official visual reference';
+ const title=document.createElement('b');title.textContent=libraryImageTargetTitle(img.targetId);
+ const by=document.createElement('small');by.textContent=[img.caption,img.source].filter(Boolean).join(' · ');
+ card.append(image,title,by);root.append(card)
+}
+}
+async function libraryMakeOfficial(img){
+if(!libraryReady())return;
+const next=libraryState.images.map(x=>({...x,official:x.targetId===img.targetId&&x.id===img.id}));
+for(const x of next)if(x.targetId===img.targetId)await libraryWrite('images',x);
+libraryState.images=next;libraryRenderImages();libraryRenderOfficial();msg('Official image set for '+libraryImageTargetTitle(img.targetId)+'.')
+}
+function libraryToggleCompare(id){
+if(libraryState.compare.has(id))libraryState.compare.delete(id);
+else if(libraryState.compare.size>=3){msg('Compare up to three images at once.');return}
+else libraryState.compare.add(id);
+libraryRenderImages()
+}
+async function libraryEditImage(img){
+const caption=window.prompt('Artwork caption:',img.caption||'');if(caption===null)return;
+const source=window.prompt('Generator / Source:',img.source||'');if(source===null)return;
+const next={...img,caption:caption.slice(0,140),source:source.slice(0,80)};
+await libraryWrite('images',next);
+libraryState.images=libraryState.images.map(x=>x.id===img.id?next:x);
+libraryRenderImages();libraryRenderOfficial()
+}
+async function libraryDeleteImage(img){
+if(!window.confirm('Remove this reference image from the local species library?'))return;
+await libraryRemove('images',img.id);
+libraryState.images=libraryState.images.filter(x=>x.id!==img.id);
+libraryState.compare.delete(img.id);libraryRenderImages();libraryRenderOfficial();msg('Reference image removed.')
+}
+function libraryReadFile(file){
+return new Promise((resolve,reject)=>{
+ const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error('Image could not be read.'));reader.readAsDataURL(file)
+})
+}
+async function libraryAddFiles(files){
+if(!libraryReady())return;
+if(!libraryState.activeId){const id=await librarySave(false);if(!id)return}
+const allowed=['image/png','image/jpeg','image/webp','image/gif'];
+const incoming=Array.from(files||[]);
+if(!incoming.length)return;
+if(incoming.length+libraryState.images.length>80)throw Error('Limit: 80 images per species.');
+const targetId=$('#libraryAttachTarget').value||'base';
+const source=$('#libraryImageSource').value.trim().slice(0,80);
+const caption=$('#libraryImageCaption').value.trim().slice(0,140);
+let added=0;
+for(const file of incoming){
+ if(!allowed.includes(file.type))throw Error('Only PNG, JPEG, WebP, and GIF images are supported.');
+ if(file.size>8*1024*1024)throw Error('Image too large: '+file.name+'. Limit: 8 MB per image.');
+ const src=await libraryReadFile(file);
+ if(typeof src!=='string'||!libraryImagePattern.test(src))throw Error('Unsupported or invalid image encoding.');
+ const image={id:libraryId(),speciesId:libraryState.activeId,targetId,name:file.name.slice(0,180),source,caption,src,official:false,createdAt:new Date().toISOString()};
+ await libraryWrite('images',image);libraryState.images.push(image);added++;
+}
+libraryRenderImages();libraryRenderOfficial();msg('Added '+added+' reference image'+(added===1?'':'s')+'.')
+}
+async function libraryExportBackup(){
+if(!libraryReady())return;
+const species=await libraryRead('species'),images=await libraryRead('images');
+const payload={format:'AlienRaceBuilderLibrary',version:'1.0',exportedAt:new Date().toISOString(),species,images};
+const blob=new Blob([JSON.stringify(payload)],{type:'application/json'}),a=document.createElement('a');
+a.href=URL.createObjectURL(blob);a.download='alien-race-builder-library-'+new Date().toISOString().slice(0,10)+'.json';a.click();
+setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+msg('Full library backup exported: '+species.length+' species, '+images.length+' images.')
+}
+async function libraryImportBackup(file){
+if(!libraryReady())return;
+if(file.size>125*1024*1024)throw Error('Library backup exceeds 125 MB.');
+let parsed;try{parsed=JSON.parse(await file.text())}catch(e){throw Error('Backup is not valid JSON.')}
+if(!parsed||parsed.format!=='AlienRaceBuilderLibrary'||!Array.isArray(parsed.species)||!Array.isArray(parsed.images))throw Error('This is not an Alien Race Builder library backup. Use Load Species for individual .species.json files.');
+if(parsed.species.length>500||parsed.images.length>2500)throw Error('Backup contains too many species or images.');
+let count=0,pictures=0;
+const idMap=new Map(),ids=new Set(libraryState.items.map(s=>s.id));
+for(const entry of parsed.species){
+ if(!entry||typeof entry!=='object'||!entry.snapshot)continue;
+ let up;try{up=upgradeSpeciesObject(entry.snapshot)}catch(e){continue}
+ const oldId=String(entry.id||'');if(!oldId||idMap.has(oldId))continue;
+ let id=oldId;if(ids.has(id))id=libraryId();
+ ids.add(id);idMap.set(oldId,id);
+ const snapshot={version:'1.0',seed:up.seed,mode:up.mode,locks:up.locks,profile:{...up.extras,...up.profile},variants:up.variants.map(v=>({id:v.id,kind:v.kind,name:v.name,notes:v.notes,scale:v.scale,allowStructural:v.allowStructural,overrides:{...v.extraOverrides,...v.overrides}})),activeVariantId:up.activeVariantId,migrationHistory:up.migrations,importedFromVersion:up.version};
+ const e={id,name:up.profile.speciesName||'Unnamed Species',seed:up.seed,mode:up.mode,classification:up.profile.classification||'',snapshot,createdAt:typeof entry.createdAt==='string'?entry.createdAt:new Date().toISOString(),updatedAt:typeof entry.updatedAt==='string'?entry.updatedAt:new Date().toISOString()};
+ await libraryWrite('species',e);count++
+}
+const existingImages=await libraryRead('images');const imageIds=new Set(existingImages.map(x=>x.id));
+for(const img of parsed.images){
+ if(!img||typeof img!=='object'||!idMap.has(String(img.speciesId||'')))continue;
+ if(typeof img.src!=='string'||img.src.length>11*1024*1024||!libraryImagePattern.test(img.src))continue;
+ const id=libraryId();if(imageIds.has(id))continue;imageIds.add(id);
+ const image={id,speciesId:idMap.get(String(img.speciesId)),targetId:typeof img.targetId==='string'?img.targetId:'base',name:typeof img.name==='string'?img.name.slice(0,180):'Imported image',source:typeof img.source==='string'?img.source.slice(0,80):'',caption:typeof img.caption==='string'?img.caption.slice(0,140):'',src:img.src,official:img.official===true,createdAt:typeof img.createdAt==='string'?img.createdAt:new Date().toISOString()};
+ await libraryWrite('images',image);pictures++
+}
+await libraryRefresh();msg('Imported '+count+' species and '+pictures+' images. Existing records kept.')
+}
+async function libraryInit(){
+try{
+ libraryState.db=await libraryDb();libraryState.ready=true;await libraryRefresh();
+ libraryRenderOfficial()
+}catch(err){
+ libraryState.ready=false;libraryNotice('Local species library unavailable: '+err.message+'. Individual JSON Save/Load remains available.');
+ $('#libraryGallery').textContent='';$('#libraryResults').textContent='';
+ msg('Local library unavailable — use Save JSON to preserve your species.')
+}
+}
 function msg(s){$('#status').textContent=s;clearTimeout(msg.t);msg.t=setTimeout(()=>$('#status').textContent='',2400)}function randomSeed(){return pick(Math.random,['Aster','Dawn','Echo'])}
 async function copyText(text,success){try{await navigator.clipboard.writeText(text);msg(success)}catch(e){msg('Copy failed — select the prompt manually.')}}function setView(view){const profile=view==='profile';$('#builderView').hidden=profile;$('#profileView').hidden=!profile;$('#builderBtn').classList.toggle('active',!profile);$('#profileBtn').classList.toggle('active',profile);if(profile)renderProfile()}$('#builderBtn').onclick=()=>setView('builder');$('#profileBtn').onclick=()=>setView('profile');$('#backToBuilder').onclick=()=>setView('builder');$('#printBtn').onclick=()=>{renderProfile();setView('profile');window.print()};$('#printProfile').onclick=()=>window.print();
 $('#addVariant').onclick=()=>variantAdd($('#newVariantKind').value);
