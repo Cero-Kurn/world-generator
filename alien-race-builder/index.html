@@ -68,7 +68,7 @@
 <label class="field"><span>Visual Style</span><select id="imageGenStyle"><option value="natural">Realistic Biological Concept Art</option><option value="sculpt">Realistic 3D Creature Render</option><option value="plate">Scientific Field Guide Illustration</option><option value="cinematic">Cinematic Science Fiction</option></select></label>
 <label class="field"><span>Image Shape</span><select id="imageGenAspect"><option value="square">Square (1:1)</option><option value="portrait">Portrait (2:3)</option><option value="landscape">Landscape (3:2)</option></select></label></div>
 <label class="field"><span>Image Prompt — Editable</span><textarea id="imageGenPrompt" class="image-lab-prompt" spellcheck="false"></textarea></label>
-<div class="image-lab-controls"><button id="imageGenRebuild">Build From Traits</button><button class="primary" id="imageGenGo">Generate Image</button><button id="imageGenAgain" disabled>Generate Another</button><button id="imageGenSave" disabled>Save to Species Library</button><button id="imageGenOpen" disabled>Open Image / Save As</button></div>
+<div class="image-lab-controls"><button id="imageGenRebuild">Build From Traits</button><button id="imageGenCopy">Copy This Prompt</button><button class="primary" id="imageGenGo">Generate Image</button><button id="imageGenAgain" disabled>Generate Another</button><button id="imageGenSave" disabled>Save to Species Library</button><button id="imageGenOpen" disabled>Open Image / Save As</button></div>
 <div class="image-lab-stage"><div id="imageGenPlaceholder" class="image-lab-placeholder">Your new species artwork will appear here.</div><img id="imageGenPicture" alt="Generated alien species artwork" hidden></div>
 <div id="imageGenStatus" class="image-lab-status" role="status">Ready. Choose a species form and click Generate Image.</div>
 <p class="image-lab-note">Uses Pollinations Free API Classic (an external service). The prompt is sent to that provider. No login or API key is required for this option; service limits currently permit approximately one image every 45 seconds per IP address, with output up to 768 × 768 and a provider watermark. Generation may be refused when the limit is reached. <a href="https://enter.pollinations.ai/help" target="_blank" rel="noopener noreferrer" style="color:var(--a)">Provider details</a>. Species JSON remains local unless you generate an image.</p></section>
@@ -771,7 +771,8 @@ const a=document.createElement('a');a.href=imageGenState.url;a.target='_blank';a
 }
 async function imageGenSave(){
 if(!imageGenState.url||imageGenState.loading)throw Error('Generate an image first.');
-if(imageGenSignature()!==imageGenState.originalFingerprint)throw Error('The selected species or variant changed after the image was generated. Regenerate before attaching artwork.');
+if(imageGenSignature()!==imageGenState.originalFingerprint||$('#imageGenPrompt').value.trim()!==imageGenState.prompt)throw Error('The species, selected variant, or image prompt has changed since generation. Regenerate before attaching artwork.');
+if(imageGenState.dataUrl)throw Error('This image is already in your library. Generate Another to save a new one.');
 if(!libraryState.ready)throw Error('The local Species Library is unavailable. Open the generated image and save a local copy instead.');
 // Cross-origin reading is needed before storing the image in the local IndexedDB database.
 // The image may still render via <img> even when the provider does not permit reading its bytes.
@@ -790,7 +791,7 @@ name:(state.p.speciesName||'alien')+'-'+imageGenState.target+'-'+imageGenState.i
 source:'Pollinations Free API Classic',caption:'Generated '+imageGenState.generatedAt+' · seed '+imageGenState.imageSeed,src:dataUrl,official:false,createdAt:new Date().toISOString()};
 await libraryWrite('images',item);libraryState.images.push(item);
 libraryRenderImages();libraryRenderOfficial();
-imageGenState.dataUrl=dataUrl;imageGenStatus('Saved this generated image to the local library. You can set it as Official in Species Library.');msg('Generated artwork saved to Species Library.')
+imageGenState.dataUrl=dataUrl;$('#imageGenSave').disabled=true;imageGenStatus('Saved this generated image to the local library. You can set it as Official in Species Library.');msg('Generated artwork saved to Species Library.')
 }
 const libraryState={db:null,ready:false,items:[],activeId:null,images:[],imageFilter:'all',compare:new Set(),lastSaved:null};
 const libraryImagePattern=/^data:image\/(?:png|jpeg|webp|gif);base64,[a-zA-Z0-9+/=]+$/;
@@ -1123,6 +1124,7 @@ $('#libraryAddImages').onclick=()=>$('#libraryImageFiles').click();
 $('#libraryImageFiles').onchange=async()=>{const files=$('#libraryImageFiles').files;try{if(files?.length)await libraryAction(()=>libraryAddFiles(files))}finally{$('#libraryImageFiles').value=''}};
 $('#libraryClearCompare').onclick=()=>{libraryState.compare.clear();libraryRenderImages()};
 $('#imageGenRebuild').onclick=imageGenRebuild;
+$('#imageGenCopy').onclick=()=>copyText($('#imageGenPrompt').value.trim(),'Image-generation prompt copied.');
 $('#imageGenTarget').onchange=imageGenRebuild;
 $('#imageGenStyle').onchange=imageGenRebuild;
 $('#imageGenGo').onclick=()=>imageGenGenerate(false);
