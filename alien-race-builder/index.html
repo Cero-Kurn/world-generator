@@ -43,7 +43,7 @@ function hash(s){let h=2166136261>>>0;for(const c of s){h^=c.charCodeAt(0);h=Mat
 function name(r){return pick(r,['Ka','Ti','Vor','Sha','Ae','Dru','Nai','Kor','Iri','Zhe','Tir','Oru','Vel','Xan','Myr'])+pick(r,['re','la','wei','no','thi','ra','zu','ke','mi','sa','lo','vae'])+pick(r,['n','ri','th','en','a','or','is','uun','ai','ek','ara'])}
 function constrained(id,p,m,r){
 const locomotorCountByPosture={'Upright Bipedal':'2','Forward-Leaning Bipedal':'2','Quadrupedal':'4','Hexapedal':'6','Serpentine':'0'};
-if(id==='limbCount'&&Object.prototype.hasOwnProperty.call(locomotorCountByPosture,p.posture))return locomotorCountByPosture[p.posture];
+if(id==='limbCount'&&Object.prototype.hasOwnProperty.call(locomotorCountByPosture,p.posture)){if(m==='wild')r();return locomotorCountByPosture[p.posture]}
 if(id==='fertilization'&&p.reproductiveRoles==='Asexual / No Separate Roles')return 'Clonal / No Fertilization';
 if(id==='dimorphismTrait'&&p.dimorphism==='None / Minimal')return 'Not Applicable';
 if(id==='symbiosisRole'&&p.symbiosis==='None')return 'Not Applicable';
