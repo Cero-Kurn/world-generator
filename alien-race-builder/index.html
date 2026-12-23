@@ -337,6 +337,195 @@ for(const id of ['#biologyAlertBuilder','#biologyAlertProfile']){
 }
 function renderSummary(){const p=state.p;$('#name').textContent=p.speciesName||'Unnamed Species';$('#meta').textContent=[p.classification,p.nativeBiome&&'Native to '+p.nativeBiome,p.posture,p.size].filter(Boolean).join(' · ');$('#locked').textContent=Object.values(state.locks).filter(Boolean).length+' Locked';$('#variantCount').textContent=state.variants.length+' Variants';$('#desc').textContent=modes[state.mode];$('#appearanceText').textContent=appearance(p);renderAnatomy('#builderAnatomy','#builderSilhouette',p);renderBiology();renderPrompt();const keys=['classification','nativeBiome','gravity','posture','torsoShape','limbProportions','headShape','noseType','earType','hairPresence','covering','respiration','secondarySense','adaptation'];$('#sum').innerHTML=keys.map(k=>`<div class="sumrow"><b>${esc(byId[k][2])}</b><span>${esc(p[k]||'—')}</span></div>`).join('')}
 function renderProfile(){const p=state.p;$('#profileName').textContent=p.speciesName||'Unnamed Species';const intro=[p.classification,p.sapience,p.size,p.posture,p.nativeBiome&&('native to '+p.nativeBiome)].filter(Boolean).join(' · ');$('#profileIntro').textContent=intro||'Species profile';$('#profileAppearance').textContent=appearance(p);renderAnatomy('#profileAnatomy','#profileSilhouette',p);renderBiology();renderPrompt();$('#profileMeta').innerHTML=`<span class="chip">Seed: ${esc(state.seed)}</span><span class="chip">Mode: ${esc($('#mode').selectedOptions[0].textContent)}</span><span class="chip">${Object.values(state.locks).filter(Boolean).length} Locked Traits</span>`;const root=$('#profileGrid');root.innerHTML='';for(const sec of [...new Set(defs.map(d=>d[0]))]){const box=document.createElement('section');box.className='profile-section';box.innerHTML=`<h3>${sec}</h3>`;for(const d of defs.filter(x=>x[0]===sec)){const row=document.createElement('div');row.className='profile-row';row.innerHTML=`<b>${esc(d[2])}</b><span>${esc(p[d[1]]||'—')}</span>`;box.append(row)}root.append(box)}renderVariantProfile()}function render(){renderSummary();renderProfile();renderVariantStudio();editor.innerHTML='';for(const sec of [...new Set(defs.map(d=>d[0]))]){const list=defs.filter(d=>d[0]===sec),box=document.createElement('section');box.className='sec';const all=list.every(d=>state.locks[d[1]]);box.innerHTML=`<div class="sechead"><h3>${sec}</h3><button>${all?'Unlock Section':'Lock Section'}</button></div><div class="grid"></div>`;box.querySelector('button').onclick=()=>{list.forEach(d=>state.locks[d[1]]=!all);render()};const g=box.querySelector('.grid');for(const d of list){const [_,id,label,opt]=d,w=document.createElement('div');w.className='trait'+(state.locks[id]?' locked':'');w.innerHTML=`<div class="top"><label>${label}</label><div class="actions"><button ${state.locks[id]?'disabled':''}>↻</button><button>${state.locks[id]?'🔒':'🔓'}</button></div></div>`;const a=w.querySelectorAll('button');a[0].onclick=()=>reroll(id);a[1].onclick=()=>{state.locks[id]=!state.locks[id];render()};let inp;if(opt==='text'){inp=document.createElement('input');inp.value=state.p[id]||''}else{inp=document.createElement('select');for(const x of opt){const o=document.createElement('option');o.value=o.textContent=x;o.selected=state.p[id]===x;inp.append(o)}if(state.p[id]!=null&&!opt.includes(state.p[id])){const legacy=document.createElement('option');legacy.value=String(state.p[id]);legacy.textContent=String(state.p[id])+' (imported option)';legacy.selected=true;inp.append(legacy)}}inp.disabled=!!state.locks[id];inp.oninput=()=>{state.p[id]=inp.value;renderSummary();renderProfile()};w.append(inp);g.append(w)}editor.append(box)}}
+
+const variantKinds={juvenile:'Juvenile',adult:'Alternate Adult',regional:'Regional Ecotype',caste:'Specialized Caste',elder:'Elder',custom:'Custom'};
+const variantScales=['Same scale as base','Approximately 25% of adult size','Approximately 50% of adult size','Approximately 75% of adult size','Approximately 125% of adult size','Approximately 150% of adult size'];
+const variantStyleKeys=['size','build','torsoShape','shoulderFrame','limbProportions','armLegRatio','headBodyRatio','neck','cranialFeature','covering','baseColor','markings','surfaceFinish','hairPresence','hairDistribution','hairLength','hairTexture','hairDensity','hairColor','displayFeature'];
+const variantStructuralKeys=['symmetry','posture','limbCount','manipulators','handForm','digitCount','digitSpecialization','footForm','eyeCount','eyePlacement','eyeForm','headShape','mouthType','noseType','noseLength','nosePlacement','earType','earSize','earPlacement','earOrientation','tail','wings'];
+const variantKeys=new Set([...variantStyleKeys,...variantStructuralKeys]);
+function variantNewId(){let id;do{id='variant-'+(++state.variantCounter)}while(state.variants.some(v=>v.id===id));return id}
+function alternate(id,choices,token){
+const vals=choices.filter(v=>v!==state.p[id]&&byId[id][3].includes(v));
+return vals.length?vals[Math.floor(rng(hash(state.seed+'|variant|'+token))()*vals.length)]:''
+}
+function variantPreset(kind){
+const p=state.p,overrides={},i=state.variants.filter(v=>v.kind===kind).length+1;
+const set=(id,value)=>{if(value&&value!==p[id])overrides[id]=value};
+let scale=variantScales[0],notes='';
+if(kind==='juvenile'){
+scale=variantScales[2];set('headBodyRatio','Large Head');
+if(p.juvenileForm==='Different Coloration')set('baseColor',alternate('baseColor',['Ivory','Pale Jade','Slate','Sand / Ochre','Blue-Gray'],'juvenile'+i));
+if(p.juvenileForm==='Soft-Skinned / Unarmored')set('covering','Smooth Skin');
+if(p.juvenileForm==='Reduced Crests / Ornaments')set('cranialFeature','None');
+if(p.juvenileForm==='Different Limb Proportions')set('limbProportions',alternate('limbProportions',['Short and Powerful','Balanced','Long-Limbed'],'juvenile-limb'+i));
+notes='Development: '+(p.growthPattern||'unspecified')+'; juvenile form: '+(p.juvenileForm||'unspecified')+'.';
+if(['Larval / Aquatic Form','Morphologically Distinct'].includes(p.juvenileForm))notes+=' Enable advanced structural exceptions if this stage has a fundamentally different body plan.';
+}
+if(kind==='adult'){
+const t=p.dimorphismTrait;
+if(['Size / Mass','Multiple Traits'].includes(t))scale=variantScales[4];
+if(['Color / Markings','Multiple Traits'].includes(t))set('baseColor',alternate('baseColor',['Rust Red','Violet','Ivory','Slate','Deep Green','Charcoal'],'adult'+i));
+if(['Crests / Ornaments','Multiple Traits'].includes(t))set('cranialFeature',alternate('cranialFeature',['Swept Crest','Broad Cranial Crest','Display Frill','Horns'],'adult-crest'+i));
+if(t==='Limb Proportions')set('limbProportions',alternate('limbProportions',['Short and Powerful','Long-Limbed','Balanced'],'adult-limb'+i));
+notes='Alternate adult form; dimorphism: '+(p.dimorphism||'unspecified')+' ('+(t||'unspecified')+'). Reproductive role is not assumed.';
+}
+if(kind==='regional'){
+if(p.regionalMorphs==='Altitude / Gravity Adaptations')set('build',alternate('build',['Compact','Robust','Athletic'],'region-build'+i));
+else set('baseColor',alternate('baseColor',['Sand / Ochre','Slate','Deep Green','Pearlescent White','Rust Red'],'region-color'+i));
+if(p.regionalMorphs==='Geographic Size Variants')scale=variantScales[3];
+notes='Ecotype: '+(p.regionalMorphs||'unspecified')+'.';
+}
+if(kind==='caste'){
+set('build',alternate('build',['Robust','Massive','Athletic','Compact'],'caste-build'+i));
+set('limbProportions',alternate('limbProportions',['Heavy Forelimbs','Short and Powerful','Long-Limbed'],'caste-limb'+i));
+notes='Specialization associated with '+(p.castes||'unspecified')+'.';
+}
+if(kind==='elder'){
+if(p.hairPresence!=='None')set('hairColor',alternate('hairColor',['Gray','White / Cream','Paler than Body'],'elder-hair'+i));
+notes='Aging pattern: '+(p.senescence||'unspecified')+'.';
+}
+return {id:variantNewId(),kind,name:variantKinds[kind]||'Custom',notes,scale,allowStructural:false,overrides,extraOverrides:{}}
+}
+function variantCurrent(){return state.variants.find(v=>v.id===state.activeVariantId)||null}
+function variantEffective(v){
+const result={...state.p};
+if(v)for(const [k,val] of Object.entries(v.overrides||{}))if(variantKeys.has(k)&&(variantStyleKeys.includes(k)||v.allowStructural))result[k]=val;
+return result
+}
+function variantDiffs(v){
+return Object.entries(v.overrides||{}).filter(([k,val])=>variantKeys.has(k)&&(variantStyleKeys.includes(k)||v.allowStructural)&&val!==state.p[k]).map(([key,value])=>({key,label:byId[key][2],base:state.p[key]||'—',value}))
+}
+function variantStage(v){return v.kind==='juvenile'?'juvenile':v.kind==='elder'?'elder':'adult'}
+function variantPrompt(v){
+if(!v)return '';
+const diff=variantDiffs(v),p=variantEffective(v);
+const lines=['Relative size: '+v.scale+'.',...diff.map(d=>'• '+d.label+': '+d.base+' → '+d.value)];
+if(v.notes)lines.push('Variant notes: '+v.notes);
+const inheritance=v.allowStructural?'Structural exceptions are permitted only for the specifically overridden anatomy; inherit all other base features.':'Keep the exact core body plan, limb architecture, manipulator geometry, eye count and arrangement, tail, and wings of the base species. Do not invent new appendages or organs.';
+return '**SPECIES VARIANT:** '+(state.p.speciesName||'Unnamed Species')+' — '+v.name+' ('+(variantKinds[v.kind]||'Custom')+')\n\n**DIFFERENCES FROM BASE SPECIES:**\n'+lines.join('\n')+'\n\n**INHERITANCE RULE:** '+inheritance+'\n\n'+imagePrompt(p).replace('Show one baseline adult specimen','Show one '+variantStage(v)+' variant specimen').replace('Life-cycle and regional variants are profile metadata, not extra anatomy for this baseline adult image unless specifically requested.','Render only this specified variant, not a second baseline creature.')
+}
+function variantAnatomy(v){
+return '**SPECIES VARIANT:** '+(state.p.speciesName||'Unnamed Species')+' — '+v.name+'\n'+v.scale+'\n'+(v.notes?'Notes: '+v.notes+'\n':'')+visualSpec(variantEffective(v))
+}
+function variantImport(raw,index){
+if(!raw||typeof raw!=='object'||Array.isArray(raw))return null;
+const kind=Object.prototype.hasOwnProperty.call(variantKinds,raw.kind)?raw.kind:'custom',overrides={},extraOverrides={};
+if(raw.overrides&&typeof raw.overrides==='object'&&!Array.isArray(raw.overrides)){
+ for(const [k,v] of Object.entries(raw.overrides)){
+  if(['__proto__','constructor','prototype'].includes(k))continue;
+  if(variantKeys.has(k)&&typeof v==='string'&&v.length<=500)overrides[k]=v;
+  else if(!variantKeys.has(k))extraOverrides[k]=v
+ }
+}
+return {id:typeof raw.id==='string'&&raw.id.length<100&&raw.id?raw.id:'import-'+index,kind,name:typeof raw.name==='string'?raw.name.slice(0,120):variantKinds[kind],notes:typeof raw.notes==='string'?raw.notes.slice(0,1500):'',scale:variantScales.includes(raw.scale)?raw.scale:variantScales[0],allowStructural:raw.allowStructural===true,overrides,extraOverrides}
+}
+function variantSave(){return state.variants.map(v=>({id:v.id,kind:v.kind,name:v.name,notes:v.notes,scale:v.scale,allowStructural:!!v.allowStructural,overrides:{...(v.extraOverrides||{}),...v.overrides}}))}
+function variantAdd(kind){
+if(!variantKinds[kind])kind='custom';
+if(state.variants.length>=50){msg('Maximum of 50 variants reached.');return}
+const v=variantPreset(kind);state.variants.push(v);state.activeVariantId=v.id;renderVariantStudio();renderVariantProfile();$('#variantCount').textContent=state.variants.length+' Variants';msg('Variant added.')
+}
+function variantSuggest(){
+const p=state.p,want=['juvenile'];
+if(p.dimorphism&&p.dimorphism!=='None / Minimal')want.push('adult');
+if(p.regionalMorphs&&p.regionalMorphs!=='None')want.push('regional');
+if(p.castes&&p.castes!=='None')want.push('caste');
+want.push('elder');
+const missing=want.filter(k=>!state.variants.some(v=>v.kind===k));
+if(!missing.length){msg('All suggested kinds already exist.');return}
+for(const kind of missing)variantAdd(kind);
+msg('Added '+missing.length+' suggested variants.')
+}
+function variantRemove(id){
+const n=state.variants.findIndex(v=>v.id===id);if(n<0)return;
+state.variants.splice(n,1);
+if(state.activeVariantId===id)state.activeVariantId=state.variants[Math.min(n,state.variants.length-1)]?.id||null;
+renderVariantStudio();renderVariantProfile();$('#variantCount').textContent=state.variants.length+' Variants';msg('Variant removed.')
+}
+function variantDuplicate(id){
+const v=state.variants.find(x=>x.id===id);if(!v)return;
+if(state.variants.length>=50){msg('Maximum of 50 variants reached.');return}
+const copy={...v,id:variantNewId(),name:v.name+' Copy',overrides:{...v.overrides},extraOverrides:{...v.extraOverrides}};
+state.variants.push(copy);state.activeVariantId=copy.id;renderVariantStudio();renderVariantProfile();$('#variantCount').textContent=state.variants.length+' Variants'
+}
+function variantField(parent,title,control,wide=false){
+const label=document.createElement('label');label.className='variant-field'+(wide?' wide':'');
+const span=document.createElement('span');span.textContent=title;label.append(span,control);parent.append(label)
+}
+function variantOverride(parent,v,id){
+const sel=document.createElement('select');
+const inherit=document.createElement('option');inherit.value='';inherit.textContent='Inherit — '+(state.p[id]||'—');sel.append(inherit);
+const options=byId[id][3];
+for(const x of options){const op=document.createElement('option');op.textContent=op.value=x;sel.append(op)}
+if(v.overrides[id]&&!options.includes(v.overrides[id])){const op=document.createElement('option');op.textContent=v.overrides[id]+' (imported)';op.value=v.overrides[id];sel.append(op)}
+sel.value=v.overrides[id]||'';
+sel.onchange=()=>{
+ if(!sel.value||sel.value===state.p[id])delete v.overrides[id];else v.overrides[id]=sel.value;
+ if(id==='posture'){const counts={'Upright Bipedal':'2','Forward-Leaning Bipedal':'2','Quadrupedal':'4','Hexapedal':'6','Serpentine':'0'};const n=counts[sel.value||state.p.posture];if(n)v.overrides.limbCount=n}
+ renderVariantStudio();renderVariantProfile()
+};
+variantField(parent,byId[id][2],sel)
+}
+function variantListRender(){
+const list=$('#variantList');list.textContent='';
+if(!state.variants.length){const p=document.createElement('p');p.className='variant-empty';p.textContent='No variants created. Add one or generate suggestions from the species biology.';list.append(p);return}
+for(const v of state.variants){
+ const card=document.createElement('article');card.className='variant-entry'+(v.id===state.activeVariantId?' active':'');
+ const name=document.createElement('strong');name.textContent=v.name||'(unnamed variant)';
+ const sub=document.createElement('small');sub.textContent=(variantKinds[v.kind]||v.kind)+' · '+variantDiffs(v).length+' changed traits';
+ const buttons=document.createElement('div');buttons.className='buttons';
+ for(const [label,handler] of [['Edit',()=>{state.activeVariantId=v.id;renderVariantStudio()}],['Duplicate',()=>variantDuplicate(v.id)],['Delete',()=>variantRemove(v.id)]]){
+  const btn=document.createElement('button');btn.type='button';btn.textContent=label;btn.onclick=handler;buttons.append(btn)
+ }
+ card.append(name,sub,buttons);list.append(card)
+}
+}
+function variantEditorRender(){
+const root=$('#variantEditor'),v=variantCurrent();root.textContent='';
+if(!v){const text=document.createElement('p');text.className='variant-empty';text.textContent='Select or create a variant to edit it. The base species is not modified.';root.append(text);return}
+const form=document.createElement('div');form.className='variant-form';
+const name=document.createElement('input');name.value=v.name;name.maxLength=120;name.oninput=()=>{v.name=name.value;variantListRender();variantPreviewRender();renderVariantProfile()};variantField(form,'Variant Name',name);
+const kind=document.createElement('select');for(const [key,label] of Object.entries(variantKinds)){const op=document.createElement('option');op.value=key;op.textContent=label;kind.append(op)}kind.value=v.kind;kind.onchange=()=>{v.kind=kind.value;renderVariantStudio();renderVariantProfile()};variantField(form,'Variant Type',kind);
+const scale=document.createElement('select');for(const value of variantScales){const op=document.createElement('option');op.value=op.textContent=value;scale.append(op)}scale.value=v.scale;scale.onchange=()=>{v.scale=scale.value;variantPreviewRender();renderVariantProfile()};variantField(form,'Relative Size',scale,true);
+const notes=document.createElement('textarea');notes.value=v.notes;notes.maxLength=1500;notes.rows=3;notes.oninput=()=>{v.notes=notes.value;variantPreviewRender();renderVariantProfile()};variantField(form,'Stage, Habitat, or Morph Notes',notes,true);
+root.append(form);
+const help=document.createElement('p');help.className='variant-help';help.textContent='Traits inherit the base species unless specifically overridden. Base anatomy stays unchanged.';root.append(help);
+const style=document.createElement('details');style.open=true;const summary=document.createElement('summary');summary.textContent='Physical appearance overrides';style.append(summary);
+const grid=document.createElement('div');grid.className='variant-override-grid';for(const key of variantStyleKeys)variantOverride(grid,v,key);style.append(grid);root.append(style);
+const toggleLabel=document.createElement('label');toggleLabel.className='variant-check';const toggle=document.createElement('input');toggle.type='checkbox';toggle.checked=v.allowStructural;toggle.onchange=()=>{v.allowStructural=toggle.checked;renderVariantStudio();renderVariantProfile()};
+const text=document.createElement('span');text.textContent='Allow structural exceptions (advanced). Enable only if this variant actually differs in locomotor anatomy, eyes, manipulators, head geometry, or other normally inherited organs.';
+toggleLabel.append(toggle,text);root.append(toggleLabel);
+if(v.allowStructural){
+ const detail=document.createElement('details');const sum=document.createElement('summary');sum.textContent='Advanced structural overrides';detail.append(sum);
+ const extra=document.createElement('div');extra.className='variant-override-grid';for(const key of variantStructuralKeys)variantOverride(extra,v,key);detail.append(extra);root.append(detail)
+}
+if(v.kind==='juvenile'&&['Larval / Aquatic Form','Morphologically Distinct'].includes(state.p.juvenileForm)){
+ const note=document.createElement('p');note.className='variant-help';note.textContent='The base juvenile type is '+state.p.juvenileForm+'. Use structural exceptions if this juvenile has a different body plan.';root.append(note)
+}
+}
+function variantPreviewRender(){
+const v=variantCurrent();$('#variantPrompt').textContent=v?variantPrompt(v):'Choose or create a variant to preview its strict image prompt.';
+$('#copyVariantPrompt').disabled=!v;$('#copyVariantSpec').disabled=!v
+}
+function renderVariantStudio(){
+if(!state.variants.some(v=>v.id===state.activeVariantId))state.activeVariantId=state.variants[0]?.id||null;
+variantListRender();variantEditorRender();variantPreviewRender()
+}
+function renderVariantProfile(){
+const root=$('#profileVariantList'),count=$('#profileVariantCount');if(!root||!count)return;root.textContent='';count.textContent='('+state.variants.length+')';
+if(!state.variants.length){const p=document.createElement('p');p.className='mut';p.textContent='No individual variants created yet.';root.append(p);return}
+for(const v of state.variants){
+ const card=document.createElement('article');card.className='variant-profile-card';const h=document.createElement('h4');h.textContent=v.name||'Unnamed variant';
+ const meta=document.createElement('small');meta.textContent=(variantKinds[v.kind]||v.kind)+' · '+v.scale;
+ const appearanceText=document.createElement('p');appearanceText.textContent=appearance(variantEffective(v));card.append(h,meta,appearanceText);
+ const diffs=variantDiffs(v);
+ if(diffs.length){const line=document.createElement('p'),bold=document.createElement('strong');bold.textContent='Differences: ';line.append(bold,document.createTextNode(diffs.map(x=>x.label+': '+x.value).join(' · ')));card.append(line)}
+ if(v.notes){const line=document.createElement('p'),bold=document.createElement('strong');bold.textContent='Notes: ';line.append(bold,document.createTextNode(v.notes));card.append(line)}
+ if(v.allowStructural){const line=document.createElement('small');line.textContent='Advanced structural differences enabled.';card.append(line)}
+ root.append(card)
+}
+}
+
 const generationOrder=['Basic Profile','Environment','Body Plan','Proportions & Silhouette','Physiology','Senses','Adaptations','Head & Face','Limbs & Extremities','Coloration & Display','Hair / Fur / Filaments','Life Cycle & Reproduction','Biological Variants','Ecology & Activity','Senses & Specialization'];
 function upgradeSpeciesObject(data){
 if(!data||typeof data!=='object'||Array.isArray(data))throw Error('Not a species JSON object.');
@@ -377,7 +566,10 @@ const locks={};
 if(data.locks&&typeof data.locks==='object'&&!Array.isArray(data.locks)){
  for(const d of defs)if(data.locks[d[1]]===true)locks[d[1]]=true;
 }
-return {version,seed,mode,profile,extras,locks,migrations,originalCount,filled,reconciled,unknown:Object.keys(extras).length};
+const variants=Array.isArray(data.variants)?data.variants.slice(0,50).map(variantImport).filter(Boolean):[];
+const ids=new Set();for(let i=0;i<variants.length;i++){if(ids.has(variants[i].id))variants[i].id='import-'+i;ids.add(variants[i].id)}
+const activeVariantId=variants.some(x=>x.id===data.activeVariantId)?data.activeVariantId:(variants[0]?.id||null);
+return {version,seed,mode,profile,extras,locks,migrations,originalCount,filled,reconciled,unknown:Object.keys(extras).length,variants,activeVariantId};
 }
 async function loadSpeciesFile(file){
 if(!file)return;
@@ -387,16 +579,20 @@ let parsed;
 try{parsed=JSON.parse(raw)}catch(e){throw Error('The file is not valid JSON.')}
 const loaded=upgradeSpeciesObject(parsed);
 state.seed=loaded.seed;state.mode=loaded.mode;state.p=loaded.profile;state.locks=loaded.locks;
-state.rolls={};state.extras=loaded.extras;state.migrationHistory=loaded.migrations;state.importSourceVersion=loaded.version;
+state.rolls={};state.extras=loaded.extras;state.migrationHistory=loaded.migrations;state.importSourceVersion=loaded.version;state.variants=loaded.variants;state.activeVariantId=loaded.activeVariantId;state.variantCounter=loaded.variants.length;
 $('#seed').value=loaded.seed;$('#mode').value=loaded.mode;
 render();setView('builder');
 const details=['Loaded '+file.name+' (v'+loaded.version+').', 'Kept '+loaded.originalCount+' saved traits.', 'Filled '+loaded.filled+' new traits.'];
-if(loaded.unknown)details.push('Preserved '+loaded.unknown+' unrecognized fields for future versions.');
+details.push('Restored '+loaded.variants.length+' variants.');if(loaded.unknown)details.push('Preserved '+loaded.unknown+' unrecognized fields for future versions.');
 if(loaded.reconciled)details.push('Adjusted locomotor limb count to match posture; original value recorded in migration history.');
 if(!loaded.reconciled&&parseFloat(loaded.version)<0.6)details.push('Review locomotor limb count: its meaning changed in v0.6.');
 $('#loadReport').textContent=details.join(' ');$('#loadReport').hidden=false;
 msg('Species loaded and upgraded.');
 }
 function msg(s){$('#status').textContent=s;clearTimeout(msg.t);msg.t=setTimeout(()=>$('#status').textContent='',2400)}function randomSeed(){return pick(Math.random,['Aster','Dawn','Echo'])}
-async function copyText(text,success){try{await navigator.clipboard.writeText(text);msg(success)}catch(e){msg('Copy failed — select the prompt manually.')}}function setView(view){const profile=view==='profile';$('#builderView').hidden=profile;$('#profileView').hidden=!profile;$('#builderBtn').classList.toggle('active',!profile);$('#profileBtn').classList.toggle('active',profile);if(profile)renderProfile()}$('#builderBtn').onclick=()=>setView('builder');$('#profileBtn').onclick=()=>setView('profile');$('#backToBuilder').onclick=()=>setView('builder');$('#printBtn').onclick=()=>{renderProfile();setView('profile');window.print()};$('#printProfile').onclick=()=>window.print();$('#loadSpecies').onclick=()=>$('#speciesFile').click();$('#speciesFile').onchange=async()=>{const file=$('#speciesFile').files?.[0];try{if(file)await loadSpeciesFile(file)}catch(err){$('#loadReport').textContent='Could not import species: '+err.message;$('#loadReport').hidden=false;msg('Import failed; current species unchanged.')}finally{$('#speciesFile').value=''}};$('#copyPrompt').onclick=()=>copyText(imagePrompt(state.p),'Full image prompt copied.');$('#copyPromptPanel').onclick=()=>copyText(imagePrompt(state.p),'Full image prompt copied.');$('#profileCopyPrompt').onclick=()=>copyText(imagePrompt(state.p),'Full image prompt copied.');$('#copySpec').onclick=()=>copyText(visualSpec(state.p),'Anatomical requirements copied.');$('#profileCopySpec').onclick=()=>copyText(visualSpec(state.p),'Anatomical requirements copied.');$('#gen').onclick=generate;$('#random').onclick=()=>{$('#seed').value=['Aster','Dawn','Echo','Lumen','Orion','Rift','Nova','Helix'][Math.floor(Math.random()*8)]+'-'+Math.floor(1000+Math.random()*9000);generate()};$('#unlock').onclick=()=>{state.locks={};render();msg('All traits unlocked.')};$('#mode').onchange=generate;$('#seed').onkeydown=e=>{if(e.key==='Enter')generate()};$('#save').onclick=()=>{const blob=new Blob([JSON.stringify({version:'0.9',seed:state.seed,mode:state.mode,locks:state.locks,profile:{...state.extras,...state.p},variants:exportVariants(),activeVariantId:state.activeVariantId,migrationHistory:state.migrationHistory,importedFromVersion:state.importSourceVersion},null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(state.p.speciesName||'alien-species').toLowerCase()+'.species.json';a.click();URL.revokeObjectURL(a.href);msg('Species file saved.')};$('#copy').onclick=async()=>{await navigator.clipboard.writeText(JSON.stringify(state.p,null,2));msg('Species JSON copied.')};generate();
+async function copyText(text,success){try{await navigator.clipboard.writeText(text);msg(success)}catch(e){msg('Copy failed — select the prompt manually.')}}function setView(view){const profile=view==='profile';$('#builderView').hidden=profile;$('#profileView').hidden=!profile;$('#builderBtn').classList.toggle('active',!profile);$('#profileBtn').classList.toggle('active',profile);if(profile)renderProfile()}$('#builderBtn').onclick=()=>setView('builder');$('#profileBtn').onclick=()=>setView('profile');$('#backToBuilder').onclick=()=>setView('builder');$('#printBtn').onclick=()=>{renderProfile();setView('profile');window.print()};$('#printProfile').onclick=()=>window.print();
+$('#addVariant').onclick=()=>variantAdd($('#newVariantKind').value);
+$('#suggestVariants').onclick=variantSuggest;
+$('#copyVariantPrompt').onclick=()=>{const v=variantCurrent();if(v)copyText(variantPrompt(v),'Variant image prompt copied.')};
+$('#copyVariantSpec').onclick=()=>{const v=variantCurrent();if(v)copyText(variantAnatomy(v),'Variant anatomy copied.')};$('#loadSpecies').onclick=()=>$('#speciesFile').click();$('#speciesFile').onchange=async()=>{const file=$('#speciesFile').files?.[0];try{if(file)await loadSpeciesFile(file)}catch(err){$('#loadReport').textContent='Could not import species: '+err.message;$('#loadReport').hidden=false;msg('Import failed; current species unchanged.')}finally{$('#speciesFile').value=''}};$('#copyPrompt').onclick=()=>copyText(imagePrompt(state.p),'Full image prompt copied.');$('#copyPromptPanel').onclick=()=>copyText(imagePrompt(state.p),'Full image prompt copied.');$('#profileCopyPrompt').onclick=()=>copyText(imagePrompt(state.p),'Full image prompt copied.');$('#copySpec').onclick=()=>copyText(visualSpec(state.p),'Anatomical requirements copied.');$('#profileCopySpec').onclick=()=>copyText(visualSpec(state.p),'Anatomical requirements copied.');$('#gen').onclick=generate;$('#random').onclick=()=>{$('#seed').value=['Aster','Dawn','Echo','Lumen','Orion','Rift','Nova','Helix'][Math.floor(Math.random()*8)]+'-'+Math.floor(1000+Math.random()*9000);generate()};$('#unlock').onclick=()=>{state.locks={};render();msg('All traits unlocked.')};$('#mode').onchange=generate;$('#seed').onkeydown=e=>{if(e.key==='Enter')generate()};$('#save').onclick=()=>{const blob=new Blob([JSON.stringify({version:'0.9',seed:state.seed,mode:state.mode,locks:state.locks,profile:{...state.extras,...state.p},variants:variantSave(),activeVariantId:state.activeVariantId,migrationHistory:state.migrationHistory,importedFromVersion:state.importSourceVersion},null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(state.p.speciesName||'alien-species').toLowerCase()+'.species.json';a.click();URL.revokeObjectURL(a.href);msg('Species file saved.')};$('#copy').onclick=async()=>{await navigator.clipboard.writeText(JSON.stringify(state.p,null,2));msg('Species JSON copied.')};generate();
 </script></body></html>
