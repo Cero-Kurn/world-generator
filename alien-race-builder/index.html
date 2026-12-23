@@ -11,7 +11,7 @@
 .library-entry strong{font-size:.86rem}.library-entry small{font-size:.75rem;color:var(--mut)}
 .library-content{display:grid;gap:10px;align-content:start}
 .library-images-head{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap}
-.library-images-head h3{margin:0}.library-upload{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.library-images-head h3{margin:0}.library-upload{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
 .library-upload .field{min-width:0}.library-upload .field select,.library-upload .field input{min-width:0}
 .library-gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:9px}
 .library-img-card{padding:9px;border:1px solid var(--line);background:#0b1518;border-radius:11px;display:grid;gap:7px;min-width:0}
@@ -41,7 +41,7 @@
 <div id="libraryMeta" class="library-meta">Opening local species library…</div>
 <div class="library-grid"><div class="library-sidebar"><label class="field"><span>Search Saved Species</span><input id="librarySearch" placeholder="Species name, seed, classification…"></label><div class="library-results" id="libraryResults"></div></div>
 <div class="library-content"><div class="library-images-head"><h3>Artwork &amp; Official References</h3><div class="buttons"><label class="field"><span>Show Art For</span><select id="libraryImageTarget"></select></label></div></div>
-<div class="library-upload"><label class="field"><span>Art Generator / Source (optional)</span><input id="libraryImageSource" maxlength="80" placeholder="ChatGPT, Gemini, etc."></label><label class="field"><span>Artwork Caption (optional)</span><input id="libraryImageCaption" maxlength="140" placeholder="Concept A, side view…"></label></div>
+<div class="library-upload"><label class="field"><span>Attach Artwork To</span><select id="libraryAttachTarget"></select></label><label class="field"><span>Art Generator / Source (optional)</span><input id="libraryImageSource" maxlength="80" placeholder="ChatGPT, Gemini, etc."></label><label class="field"><span>Artwork Caption (optional)</span><input id="libraryImageCaption" maxlength="140" placeholder="Concept A, side view…"></label></div>
 <div class="buttons"><button id="libraryAddImages" class="primary">Add Reference Images</button><input id="libraryImageFiles" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden><button id="libraryClearCompare">Clear Comparison</button></div>
 <div id="libraryGallery" class="library-gallery"></div><div id="libraryCompare" class="library-compare"></div>
 <p class="library-note">Images and species are stored locally using this browser's database, not synced across devices or uploaded to GitHub. Export a Library Backup regularly; clearing site data or using another browser can remove access. Species JSON downloads remain separate from the image-inclusive library backup.</p>
